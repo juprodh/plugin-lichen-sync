@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { waitOutRateLimits } from "../src/appview.ts";
+import type { FetchHandler } from "@atcute/client";
+import {
+	readHandler,
+	waitOutRateLimits,
+	withReadTokens,
+} from "../src/appview.ts";
 
 /** Answers each request with the next reply, the last one again once they run out. */
 function limited(...replies: (() => Response)[]) {
@@ -60,4 +65,53 @@ describe("waitOutRateLimits", () => {
 		expect(await read()).toBe(400);
 		expect(waits).toEqual([]);
 	});
+});
+
+function recordingFetch() {
+	const sent: { pathname: string; authorization: string | null }[] = [];
+	const fetch: FetchHandler = async (pathname, init) => {
+		sent.push({
+			pathname,
+			authorization: new Headers(init.headers).get("authorization"),
+		});
+		return new Response("{}");
+	};
+	return { fetch, sent };
+}
+
+test("a read carries the token for its method", async () => {
+	const { fetch, sent } = recordingFetch();
+	const asked: string[] = [];
+	const handler = withReadTokens(fetch, async (lxm) => {
+		asked.push(lxm);
+		return "tok";
+	});
+	await handler("/xrpc/wiki.lichen.listNotes?wiki=at%3A%2F%2Fx", {
+		method: "get",
+		headers: { accept: "application/json" },
+	});
+	expect(asked).toEqual(["wiki.lichen.listNotes"]);
+	expect(sent[0]?.authorization).toBe("Bearer tok");
+});
+
+test("a read with no token goes as no one's", async () => {
+	const { fetch, sent } = recordingFetch();
+	await withReadTokens(fetch, async () => null)("/xrpc/wiki.lichen.getWiki", {
+		method: "get",
+	});
+	expect(sent[0]?.authorization).toBe(null);
+});
+
+test("a read sent again after a wait asks for its token again", async () => {
+	const sent: (string | null)[] = [];
+	let asked = 0;
+	const handler = readHandler(
+		async (_pathname, init) => {
+			sent.push(new Headers(init.headers).get("authorization"));
+			return new Response("{}", { status: sent.length === 1 ? 429 : 200 });
+		},
+		{ token: async () => `token-${++asked}`, sleep: async () => {} },
+	);
+	await handler("/xrpc/wiki.lichen.getNote", { method: "get" });
+	expect(sent).toEqual(["Bearer token-1", "Bearer token-2"]);
 });

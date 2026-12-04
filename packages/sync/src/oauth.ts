@@ -87,7 +87,7 @@ function signInStore(
 	};
 }
 
-/** Whether a session granted `scope` may ask its PDS for a token for each of lichen.wiki's reads. @internal */
+/** Whether a session granted `scope` may ask its PDS for a token for each of lichen.wiki's reads. */
 export function grantsTokenReads(scope: string): boolean {
 	const audience = lichenServiceAudience(LICHEN_ORIGIN);
 	const granted = scope.split(" ").flatMap((part) => {

@@ -25,6 +25,10 @@ import {
 } from "@lichen-wiki/sync/oauth";
 import { pullWiki } from "@lichen-wiki/sync/pull";
 import { applyPush, type PushReport, planPush } from "@lichen-wiki/sync/push";
+import {
+	readTokens,
+	signedInTokenSession,
+} from "@lichen-wiki/sync/read-tokens";
 import { RenameLog } from "@lichen-wiki/sync/renames";
 import { describeSync } from "@lichen-wiki/sync/report";
 import {
@@ -78,7 +82,12 @@ export class LichenSyncPlugin extends Plugin {
 		sessions: this.sessions,
 		signIns: vaultSecret(this.app, "sign-in", parsePendingSignIns),
 	});
-	private readonly appview = lichenAppview({ sleep });
+	private readonly appview = lichenAppview({
+		token: readTokens(async () =>
+			signedInTokenSession(this.sessions.get(), this.oauth),
+		),
+		sleep,
+	});
 	private readonly wikiHost: AddWikiHost = {
 		appview: this.appview,
 		settings: () => this.data.settings,

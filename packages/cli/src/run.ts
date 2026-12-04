@@ -2,8 +2,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import type { Client } from "@atcute/client";
 import { lichenAppview } from "@lichen-wiki/sync/appview";
+import { readTokens } from "@lichen-wiki/sync/read-tokens";
 import { version } from "../package.json";
-import { type Account, accountPds } from "./account.ts";
+import { type Account, accountPds, accountTokenSession } from "./account.ts";
 import { type Ask, terminalAsk } from "./ask.ts";
 import type { Command, Context } from "./command.ts";
 import { list } from "./commands/list.ts";
@@ -89,6 +90,7 @@ export async function run(
 			appview:
 				terminal.appview ??
 				lichenAppview({
+					token: readTokens(() => accountTokenSession(terminal.env)),
 					sleep,
 					onWait: (seconds) =>
 						out.note(

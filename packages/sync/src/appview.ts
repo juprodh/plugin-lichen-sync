@@ -5,7 +5,7 @@ import {
 	ok,
 	simpleFetchHandler,
 } from "@atcute/client";
-import type { Did, ResourceUri } from "@atcute/lexicons/syntax";
+import type { Did, Nsid, ResourceUri } from "@atcute/lexicons/syntax";
 import {
 	WikiLichenGetNote,
 	WikiLichenGetWiki,
@@ -23,19 +23,50 @@ const DEFAULT_WAIT_SECONDS = 60;
 const LONGEST_WAIT_SECONDS = 120;
 const RETRIES = 3;
 
-export interface RateLimitOptions {
+/** The service-auth token a read of `lxm` carries, or null to read as no one. */
+export type ReadToken = (lxm: Nsid) => Promise<string | null>;
+
+interface RateLimitOptions {
 	/** The host's timer: the sync also runs where there is no window. */
 	readonly sleep: (ms: number) => Promise<void>;
 	readonly onWait?: (seconds: number) => void;
 }
 
-export function lichenAppview(options: RateLimitOptions): Client {
+export interface AppviewOptions extends RateLimitOptions {
+	/** Serves the private wikis its account may read. */
+	readonly token: ReadToken;
+}
+
+export function lichenAppview(options: AppviewOptions): Client {
 	return new Client({
-		handler: waitOutRateLimits(
+		handler: readHandler(
 			simpleFetchHandler({ service: LICHEN_ORIGIN }),
 			options,
 		),
 	});
+}
+
+/** The wait goes around the token, so a read sent again asks for one anew: a wait can outlive it. @internal */
+export function readHandler(
+	fetch: FetchHandler,
+	options: AppviewOptions,
+): FetchHandler {
+	return waitOutRateLimits(withReadTokens(fetch, options.token), options);
+}
+
+/** `fetch`, its XRPC calls carrying the token `token` gives for their method. @internal */
+export function withReadTokens(
+	fetch: FetchHandler,
+	token: ReadToken,
+): FetchHandler {
+	return async (pathname, init) => {
+		const lxm = pathname.replace(/^\/xrpc\//, "").split("?")[0] as Nsid;
+		const bearer = await token(lxm);
+		if (!bearer) return fetch(pathname, init);
+		const headers = new Headers(init.headers);
+		headers.set("authorization", `Bearer ${bearer}`);
+		return fetch(pathname, { ...init, headers });
+	};
 }
 
 /** A first sync reads each note in its own request, more than a minute allows from about 115 notes. @internal */
@@ -68,7 +99,7 @@ export async function canWrite(
 	return view.viewer?.canWrite === true;
 }
 
-/** Null when Lichen has no such public wiki. */
+/** Null when Lichen has no such wiki, or none its reader may read. */
 export async function getWiki(appview: Client, uri: ResourceUri, viewer?: Did) {
 	try {
 		return await ok(
@@ -92,7 +123,7 @@ export async function listWikis(appview: Client, did: Did) {
 	return wikis;
 }
 
-/** Public wikis by name, slug, owner handle and description; the most recently updated when `q` is empty. */
+/** Wikis by name, slug, owner handle and description, public ones and those its reader may read; the most recently updated when `q` is empty. */
 export async function searchWikis(appview: Client, q: string, limit: number) {
 	const { wikis } = await ok(
 		appview.call(WikiLichenSearchWikis, { params: { q, limit } }),

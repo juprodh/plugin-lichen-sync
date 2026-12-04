@@ -2,6 +2,10 @@ import type {} from "@atcute/atproto";
 import { Client, ok } from "@atcute/client";
 import type { Did } from "@atcute/lexicons/syntax";
 import { signedInDid } from "@lichen-wiki/sync/oauth";
+import {
+	signedInTokenSession,
+	type TokenSession,
+} from "@lichen-wiki/sync/read-tokens";
 import { cliOAuth } from "./login.ts";
 import {
 	configDir,
@@ -42,6 +46,20 @@ export async function accountPds(account: Account): Promise<Client> {
 		const reason = err instanceof Error ? err.message : String(err);
 		throw new Error(`Your session ended. Run lichen login again. (${reason})`);
 	}
+}
+
+/** The saved account, as the reads' tokens ask for it; null when signed out. */
+export async function accountTokenSession(
+	env: Env,
+): Promise<TokenSession | null> {
+	const account = await savedAccount(env);
+	return (
+		account &&
+		signedInTokenSession(
+			account.file.sessions,
+			cliOAuth(account.dir, account.file),
+		)
+	);
 }
 
 /** Null when the PDS cannot say: the handle is for display, and the DID addresses a wiki as well. */
