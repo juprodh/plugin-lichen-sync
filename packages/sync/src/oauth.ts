@@ -14,6 +14,10 @@ import {
 	type StoredSession,
 	type StoredState,
 } from "@atcute/oauth-node-client";
+import {
+	lichenServiceAudience,
+	TOKEN_READ_METHODS,
+} from "@lichen-wiki/client/service-auth";
 import { syncPluginClientMetadata } from "@lichen-wiki/client/sync-plugin-oauth";
 import { LICHEN_ORIGIN } from "./appview.ts";
 import { BSKY_APPVIEW } from "./identity.ts";
@@ -81,6 +85,29 @@ function signInStore(
 		},
 		clear: () => signIns.save({}),
 	};
+}
+
+/** Whether a session granted `scope` may ask its PDS for a token for each of lichen.wiki's reads. @internal */
+export function grantsTokenReads(scope: string): boolean {
+	const audience = lichenServiceAudience(LICHEN_ORIGIN);
+	const granted = scope.split(" ").flatMap((part) => {
+		const rpc = /^rpc(?::([^?]+))?(?:\?(.*))?$/.exec(part);
+		if (!rpc) return [];
+		const params = new URLSearchParams(rpc[2]);
+		const aud = params.get("aud");
+		if (aud !== audience && aud !== "*") return [];
+		return [...(rpc[1] ? [rpc[1]] : []), ...params.getAll("lxm")];
+	});
+	return TOKEN_READ_METHODS.every(
+		(lxm) => granted.includes(lxm) || granted.includes("*"),
+	);
+}
+
+/** Whether the signed-in account's session may read the private wikis it belongs to: one granted before the plugin asked for that may not. */
+export function readsPrivateWikis(sessions: Sessions): boolean {
+	const did = signedInDid(sessions);
+	const session = did && sessions[did];
+	return !!session && grantsTokenReads(session.tokenSet.scope);
 }
 
 /** The signed-in account: the plugin keeps one session at a time. */

@@ -35,6 +35,7 @@ interface SettingsHost extends AddWikiHost {
 	moveWiki(uri: ResourceUri, folder: string): Promise<void>;
 	syncWiki(uri: ResourceUri): Promise<void>;
 	syncing(): boolean;
+	readsPrivateWikis(): boolean;
 }
 
 export class SettingsTab extends PluginSettingTab {
@@ -88,6 +89,16 @@ export class SettingsTab extends PluginSettingTab {
 					}),
 				);
 			setting.nameEl.addClass("lichen-sync-account");
+			if (!this.host.readsPrivateWikis()) {
+				setting
+					.setDesc("Sign in again to sync the private wikis you belong to.")
+					.addButton((button) =>
+						button.setButtonText("Sign in again").onClick(async () => {
+							await this.host.signIn(account);
+							this.update();
+						}),
+					);
+			}
 			void findProfile(did)
 				.then((profile) => {
 					if (!profile) return;
@@ -108,7 +119,7 @@ export class SettingsTab extends PluginSettingTab {
 		setting
 			.setName("Sign in")
 			.setDesc(
-				"Only to send your edits. Syncing a public wiki needs no account.",
+				"To send your edits and sync your private wikis. Syncing a public wiki needs no account.",
 			)
 			.addText((text) => {
 				text

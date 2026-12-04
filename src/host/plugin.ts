@@ -19,6 +19,7 @@ import {
 	lichenOAuth,
 	parsePendingSignIns,
 	parseSessions,
+	readsPrivateWikis,
 	signedInDid,
 	signInFailure,
 } from "@lichen-wiki/sync/oauth";
@@ -72,12 +73,12 @@ export class LichenSyncPlugin extends Plugin {
 		null;
 	/** One per side of a sync in progress. */
 	private readonly renameLogs = new Set<RenameLog>();
-	private readonly appview = lichenAppview({ sleep });
 	private readonly sessions = vaultSecret(this.app, "session", parseSessions);
 	private readonly oauth = lichenOAuth({
 		sessions: this.sessions,
 		signIns: vaultSecret(this.app, "sign-in", parsePendingSignIns),
 	});
+	private readonly appview = lichenAppview({ sleep });
 	private readonly wikiHost: AddWikiHost = {
 		appview: this.appview,
 		settings: () => this.data.settings,
@@ -106,6 +107,7 @@ export class LichenSyncPlugin extends Plugin {
 			moveWiki: (uri, folder) => this.moveWiki(uri, folder),
 			syncWiki: (uri) => this.sync([uri]),
 			syncing: () => this.syncing,
+			readsPrivateWikis: () => readsPrivateWikis(this.sessions.get()),
 		});
 		this.addSettingTab(this.settingsTab);
 		this.addCommand({
