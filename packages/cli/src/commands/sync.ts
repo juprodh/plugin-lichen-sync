@@ -41,7 +41,7 @@ export const sync: Command = {
 			positionals[0],
 		);
 		const view = await getWiki(appview, wiki, account?.did);
-		if (!view) throw new Error(`lichen.wiki has no public wiki at ${wiki}.`);
+		if (!view) throw new Error(`lichen.wiki shows you no wiki at ${wiki}.`);
 
 		const vault = folderVault(root);
 		out.note(`Syncing ${out.paint("bold", wikiLabel(view))} with ${root}`);

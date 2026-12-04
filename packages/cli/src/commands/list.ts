@@ -14,7 +14,7 @@ import type { Output } from "../output.ts";
 export const list: Command = {
 	usage: "list [@owner | --bookmarks | --all [words]]",
 	summary:
-		"List your wikis, an owner's, the ones you bookmarked, or every public wiki (newest first, or matching words).",
+		"List your wikis, an owner's, the ones you bookmarked, or every wiki you can read (newest first, or matching words).",
 	options: {
 		all: { type: "boolean" },
 		bookmarks: { type: "boolean" },

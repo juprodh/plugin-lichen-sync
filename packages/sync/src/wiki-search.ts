@@ -42,7 +42,7 @@ export function parseWikiRef(text: string): WikiRefQuery | null {
 	return { actor, slug: slug || null };
 }
 
-/** Every wiki the account holds a role on, its own and others'. */
+/** Every wiki the account holds a role on, its own and others', private ones too once it reads with a token. */
 export async function yourWikis(
 	appview: Client,
 	account: Did,
@@ -71,7 +71,7 @@ export async function wikisOf(
 	return views.map((view) => choice(view, roleIn(yours, view.uri)));
 }
 
-/** Null when the owner has no such public wiki. */
+/** Null when the owner has no such wiki, or none the signed-in account may read. */
 export async function wikiAt(
 	appview: Client,
 	actor: string,

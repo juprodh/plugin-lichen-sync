@@ -87,7 +87,7 @@ export class WikiPickerModal extends SuggestModal<PickerItem> {
 				renderRow(el, {
 					avatar: null,
 					title: "Sign in",
-					note: "To see your wikis, create one and send your edits. Public wikis need no account.",
+					note: "To see your wikis, private ones too, create one and send your edits. Public wikis need no account.",
 				});
 				return;
 			case "new-wiki":

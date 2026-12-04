@@ -10,7 +10,7 @@ Install it from Obsidian's community plugins: <https://community.obsidian.md/plu
 2. Pick a folder for it, or your whole vault. Its notes come in right away, or over a few minutes for a wiki of several hundred.
 3. Click the Lichen icon again to sync, or run **Lichen Sync: Sync all wikis**.
 
-Public wikis sync without an account. To send your edits, sign in with your Bluesky or atproto handle: your browser opens your account's sign-in page, then lichen.wiki hands you back to Obsidian. The session stays on that device, in Obsidian's secret storage.
+Public wikis sync without an account. To send your edits, or to sync the private wikis you belong to, sign in with your Bluesky or atproto handle: your browser opens your account's sign-in page, then lichen.wiki hands you back to Obsidian. The session stays on that device, in Obsidian's secret storage.
 
 - A new markdown file in the wiki's folder becomes a new note.
 - When you and lichen.wiki changed the same lines, your version is kept in `<wiki> (conflicts)/` and flagged in settings until you delete it.

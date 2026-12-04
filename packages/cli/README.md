@@ -17,7 +17,7 @@ lichen sync -m "Planting notes"       # later: pull, then publish your edits
 |---|---|
 | `lichen login [handle]` | Signs in with your Atmosphere account. |
 | `lichen logout` | Signs out, ending the session on your PDS. |
-| `lichen list [@owner \| --bookmarks \| --all [words]]` | Lists your wikis, an owner's, the ones you bookmarked, or every public wiki (newest first, or matching words). |
+| `lichen list [@owner \| --bookmarks \| --all [words]]` | Lists your wikis, an owner's, the ones you bookmarked, or every wiki you can read (newest first, or matching words). |
 | `lichen new [name]` | Creates a public wiki, empty. `--slug`, `--description` and `--language` set the rest; in a terminal it asks. |
 | `lichen sync [<wiki>] [-m message]` | Pulls, then publishes. The first sync in a folder links it to `<wiki>`: `@owner/slug` or its lichen.wiki link. |
 
