@@ -9,7 +9,7 @@ import {
 import { parseAtUri } from "@lichen-wiki/client/at-uri";
 import { COLLECTIONS } from "@lichen-wiki/client/collections";
 import { getWiki, listWikis, searchWikis } from "./appview.ts";
-import { bareActor, resolveWiki } from "./identity.ts";
+import { bareActor, resolveOwner } from "./identity.ts";
 
 const SEARCH_LIMIT = 20;
 
@@ -78,7 +78,11 @@ export async function wikiAt(
 	slug: string,
 	account: Did | undefined,
 ): Promise<WikiChoice | null> {
-	const view = await getWiki(appview, await resolveWiki(actor, slug), account);
+	const view = await getWiki(
+		appview,
+		{ did: await resolveOwner(actor), slug },
+		account,
+	);
 	if (!view) return null;
 	return choice(
 		{ ...view, ownerHandle: isDid(actor) ? undefined : actor },

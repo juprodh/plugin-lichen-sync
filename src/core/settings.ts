@@ -1,5 +1,5 @@
 import { isResourceUri, type ResourceUri } from "@atcute/lexicons/syntax";
-import { parseAtUri } from "@lichen-wiki/client/at-uri";
+import { parseRecordUri } from "@lichen-wiki/client/at-uri";
 import { isWithin, normalizeFolder } from "@lichen-wiki/sync/folders";
 import { asRecord, stringField } from "@lichen-wiki/sync/json";
 
@@ -44,7 +44,16 @@ export function parseSettings(data: unknown): Settings {
 }
 
 export function wikiSlug(wiki: SyncedWiki): string {
-	return parseAtUri(wiki.uri)?.rkey ?? "";
+	return ownerAndSlug(wiki.uri)?.slug ?? "";
+}
+
+// A wiki in a space is keyed `self`: its owner is the space's authority, and its slug the space's key.
+function ownerAndSlug(uri: string): { owner: string; slug: string } | null {
+	const target = parseRecordUri(uri);
+	if (!target) return null;
+	return "space" in target
+		? { owner: target.space.authority, slug: target.space.key }
+		: { owner: target.repo, slug: target.rkey };
 }
 
 export function findWiki(
@@ -61,7 +70,7 @@ export function wikiLabel(wiki: SyncedWiki): string {
 
 /** As lichen.wiki's URLs name it: `@handle/slug`, or the owner's DID when the handle is unknown. */
 export function wikiRef(wiki: SyncedWiki): string {
-	const owner = wiki.ownerHandle || parseAtUri(wiki.uri)?.repo || "";
+	const owner = wiki.ownerHandle || ownerAndSlug(wiki.uri)?.owner || "";
 	return `@${owner}/${wikiSlug(wiki)}`;
 }
 

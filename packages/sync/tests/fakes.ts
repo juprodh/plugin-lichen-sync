@@ -13,6 +13,10 @@ import type { Vault } from "../src/vault.ts";
 export const OWNER = "did:plc:owner";
 export const WIKI = `at://${OWNER}/wiki.lichen.wiki/notes` as const;
 
+export const SPACE = `at:space/${OWNER}/wiki.lichen.space/notes` as const;
+/** The same wiki, private in its owner's space, where its record is keyed `self`. */
+export const SPACE_WIKI = `${SPACE}/${OWNER}/wiki.lichen.wiki/self` as const;
+
 export interface FakeNote {
 	uri: string;
 	slug: string;
@@ -26,6 +30,8 @@ export interface FakeNote {
 
 export const noteUri = (rkey: string) =>
 	`at://${OWNER}/wiki.lichen.note/${rkey}` as const;
+export const spaceNoteUri = (rkey: string) =>
+	`${SPACE}/${OWNER}/wiki.lichen.note/${rkey}` as const;
 export const revisionUri = (rkey: string) =>
 	`at://${OWNER}/wiki.lichen.noteRevision/${rkey}` as const;
 
@@ -51,7 +57,7 @@ const STAMP = "2026-11-16T00:00:00.000Z";
 /** Serves the read queries over `notes`, which tests may change between calls. */
 export function fakeAppview(
 	notes: FakeNote[],
-	{ editors = [] as string[] } = {},
+	{ editors = [] as string[], wiki = WIKI as string } = {},
 ) {
 	const fetched: string[] = [];
 	const client = new Client({
@@ -60,8 +66,14 @@ export function fakeAppview(
 			const param = (name: string) => url.searchParams.get(name) ?? "";
 			switch (url.pathname) {
 				case "/xrpc/wiki.lichen.getWiki":
+					if (
+						param("uri") !== wiki &&
+						!(param("did") === OWNER && param("slug") === "notes")
+					) {
+						return json({ error: "NotFound" }, 400);
+					}
 					return json({
-						uri: WIKI,
+						uri: wiki,
 						did: OWNER,
 						slug: "notes",
 						name: "Notes",
@@ -84,7 +96,7 @@ export function fakeAppview(
 						wikis: editors.includes(param("did"))
 							? [
 									{
-										uri: WIKI,
+										uri: wiki,
 										did: OWNER,
 										slug: "notes",
 										name: "Notes",
@@ -122,7 +134,7 @@ export function fakeAppview(
 					if (note.deleted) return json({ error: "NoteDeleted" }, 400);
 					return json({
 						uri: note.uri,
-						wiki: WIKI,
+						wiki,
 						did: OWNER,
 						slug: note.slug,
 						title: note.title,
@@ -204,7 +216,7 @@ interface PdsRecord {
 }
 
 /**
- * Takes putRecord and applyWrites creates, refusing a record its lexicon refuses, and serves getRecord.
+ * Takes putRecord and applyWrites creates, into a repo or a space, refusing a record its lexicon refuses, and serves getRecord.
  * With `ingest`, records change `notes` as the appview's ingest would.
  */
 export function fakePds(notes: FakeNote[], { ingest = true } = {}) {
@@ -229,6 +241,7 @@ export function fakePds(notes: FakeNote[], { ingest = true } = {}) {
 		}
 	};
 
+	/** `repo` is `at://<did>`, or `<space>/<did>` for the author's repo in a space. */
 	const take = (
 		repo: string,
 		writes: Omit<PdsRecord, "uri">[],
@@ -236,7 +249,7 @@ export function fakePds(notes: FakeNote[], { ingest = true } = {}) {
 	) => {
 		const batch = writes.map((write, i) => ({
 			...write,
-			uri: `at://${repo}/${write.collection}/${rkeys[i]}`,
+			uri: `${repo}/${write.collection}/${rkeys[i]}`,
 		}));
 		const valid = batch.every((r) => {
 			const schema = RECORD_SCHEMAS[r.collection];
@@ -277,14 +290,23 @@ export function fakePds(notes: FakeNote[], { ingest = true } = {}) {
 					: json({ error: "RecordNotFound" }, 400);
 			}
 			const input = JSON.parse(String(init.body));
-			if (pathname.startsWith("/xrpc/com.atproto.repo.putRecord")) {
+			const repo = pathname.startsWith("/xrpc/com.atproto.space.")
+				? `${input.space}/${input.repo}`
+				: `at://${input.repo}`;
+			if (
+				pathname.startsWith("/xrpc/com.atproto.repo.putRecord") ||
+				pathname.startsWith("/xrpc/com.atproto.space.putRecord")
+			) {
 				const write = { collection: input.collection, record: input.record };
-				if (!take(input.repo, [write], [input.rkey])) {
+				if (!take(repo, [write], [input.rkey])) {
 					return json({ error: "InvalidRecord" }, 400);
 				}
 				return json({ uri: "at://fake", cid: "bafyfake" });
 			}
-			if (pathname.startsWith("/xrpc/com.atproto.repo.applyWrites")) {
+			if (
+				pathname.startsWith("/xrpc/com.atproto.repo.applyWrites") ||
+				pathname.startsWith("/xrpc/com.atproto.space.applyWrites")
+			) {
 				const writes = input.writes.map(
 					(w: { collection: string; value: unknown }) => ({
 						collection: w.collection,
@@ -292,7 +314,7 @@ export function fakePds(notes: FakeNote[], { ingest = true } = {}) {
 					}),
 				);
 				const rkeys = input.writes.map((w: { rkey: string }) => w.rkey);
-				if (!take(input.repo, writes, rkeys)) {
+				if (!take(repo, writes, rkeys)) {
 					return json({ error: "InvalidRecord" }, 400);
 				}
 				return json({});

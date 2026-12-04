@@ -99,12 +99,22 @@ export async function canWrite(
 	return view.viewer?.canWrite === true;
 }
 
-/** Null when Lichen has no such wiki, or none its reader may read. */
-export async function getWiki(appview: Client, uri: ResourceUri, viewer?: Did) {
+/**
+ * Null when Lichen has no such wiki, or none its reader may read.
+ * By owner and slug when typed: a wiki in a space has no at:// address to build from them.
+ */
+export async function getWiki(
+	appview: Client,
+	wiki: ResourceUri | { did: Did; slug: string },
+	viewer?: Did,
+) {
 	try {
 		return await ok(
 			appview.call(WikiLichenGetWiki, {
-				params: { uri, ...(viewer ? { viewer } : {}) },
+				params: {
+					...(typeof wiki === "string" ? { uri: wiki } : wiki),
+					...(viewer ? { viewer } : {}),
+				},
 			}),
 		);
 	} catch (err) {

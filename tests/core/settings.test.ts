@@ -22,6 +22,15 @@ test("names a wiki by handle, or by DID until the handle is known", () => {
 	expect(wikiRef(wiki("a"))).toBe("@did:plc:alice/notes");
 });
 
+test("names a wiki in a space by its space's authority and key", () => {
+	expect(
+		wikiRef({
+			...wiki("a"),
+			uri: "at:space/did:plc:alice/wiki.lichen.space/garden/did:plc:alice/wiki.lichen.wiki/self",
+		}),
+	).toBe("@did:plc:alice/garden");
+});
+
 test("wiki folders cannot hold one another", () => {
 	const wikis = [wiki("Lichen/garden", "garden")];
 	expect(folderClash("Lichen/garden", wikis)).toBe(wikis[0]);

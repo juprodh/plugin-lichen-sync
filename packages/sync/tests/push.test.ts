@@ -7,19 +7,27 @@ import {
 	fakePds,
 	memoryVault,
 	noteUri,
+	OWNER,
 	revisionUri,
+	SPACE,
+	SPACE_WIKI,
+	spaceNoteUri,
 	WIKI,
 } from "./fakes.ts";
 
 const AUTHOR = "did:plc:author";
 const noWait = { attempts: 3, sleep: async () => {} };
 
-async function pulled(notes = [fakeNote("a")], folder = "notes") {
+async function pulled(
+	notes = [fakeNote("a")],
+	folder = "notes",
+	wiki: string = WIKI,
+) {
 	const { vault, files } = memoryVault();
 	const { state } = await pullWiki(
-		fakeAppview(notes).client,
+		fakeAppview(notes, { wiki }).client,
 		vault,
-		WIKI,
+		wiki as typeof WIKI,
 		folder,
 		{},
 	);
@@ -35,16 +43,20 @@ function push(
 		ingest = true,
 		folder = "notes",
 		message = undefined as string | undefined,
+		wiki = WIKI as string,
 	} = {},
 ) {
 	const pds = fakePds(notes, { ingest });
-	const appview = fakeAppview(notes, { editors: editor ? [AUTHOR] : [] });
+	const appview = fakeAppview(notes, {
+		editors: editor ? [AUTHOR] : [],
+		wiki,
+	});
 	const result = planPush(vault, folder, state).then((plan) =>
 		applyPush(
 			appview.client,
 			pds.client,
 			AUTHOR,
-			WIKI,
+			wiki as typeof WIKI,
 			state,
 			plan,
 			noWait,
@@ -110,6 +122,28 @@ test("pushes an edit as a revision on the head and syncs once it is the head", a
 		"wiki.lichen.noteRevision",
 		"wiki.lichen.noteSnapshot",
 	]);
+});
+
+test("writes an edit and a new note of a wiki in a space into that space", async () => {
+	const notes = [
+		fakeNote("a", {
+			uri: spaceNoteUri("a"),
+			head: `${SPACE}/${OWNER}/wiki.lichen.noteRevision/a-1`,
+		}),
+	];
+	const { vault, files, state } = await pulled(notes, "notes", SPACE_WIKI);
+	files.set("notes/a.md", "a body, edited");
+	files.set("notes/b.md", "new");
+
+	const { pds, result } = push(notes, vault, state, { wiki: SPACE_WIKI });
+	const { report } = await result;
+
+	expect(report.pushed).toEqual(["notes/a.md"]);
+	expect(report.created).toEqual(["notes/b.md"]);
+	expect(notes[0]?.content).toBe("a body, edited");
+	expect(
+		pds.records.every((r) => r.uri.startsWith(`${SPACE}/${AUTHOR}/`)),
+	).toBe(true);
 });
 
 test("puts the sync's message on every revision it writes, and none for a blank one", async () => {

@@ -7,16 +7,24 @@ import {
 	fakeNote,
 	fakePds,
 	OWNER,
+	SPACE_WIKI,
 	WIKI,
 } from "../../sync/tests/fakes.ts";
 import { lichen, signedInAs } from "./terminal.ts";
 
 const WIKI_REF = `@${OWNER}/notes`;
 
-async function setUp({ signedIn = true, editor = true } = {}) {
+async function setUp({
+	signedIn = true,
+	editor = true,
+	wiki = WIKI as string,
+} = {}) {
 	const notes = [fakeNote("a"), fakeNote("b")];
 	const pds = fakePds(notes);
-	const appview = fakeAppview(notes, { editors: editor ? [OWNER] : [] });
+	const appview = fakeAppview(notes, {
+		editors: editor ? [OWNER] : [],
+		wiki,
+	});
 	const folder = await mkdtemp(join(tmpdir(), "lichen-folder-"));
 	const env = signedIn
 		? await signedInAs(OWNER)
@@ -143,6 +151,13 @@ test("removes a note deleted on lichen.wiki, and keeps an edit to one as a copy"
 	expect(file("b.md")).rejects.toThrow();
 	expect(await file("Lichen conflicts/b.md")).toBe("b body, edited");
 	expect((await sync([])).code).toBe(0);
+});
+
+test("links a folder to a wiki in a space by its owner and slug", async () => {
+	const { sync, file } = await setUp({ wiki: SPACE_WIKI });
+
+	expect((await sync([WIKI_REF])).code).toBe(0);
+	expect(JSON.parse(await file(".lichen/state.json")).wiki).toBe(SPACE_WIKI);
 });
 
 test("finds the linked folder from a subfolder, and keeps it to its wiki", async () => {

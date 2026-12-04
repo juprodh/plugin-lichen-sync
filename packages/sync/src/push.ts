@@ -1,11 +1,12 @@
 import type { Client } from "@atcute/client";
 import {
-	type CanonicalResourceUri,
 	type Did,
 	isCanonicalResourceUri,
+	isSpaceRecordUri,
 	type ResourceUri,
 } from "@atcute/lexicons/syntax";
 import * as TID from "@atcute/tid";
+import type { RecordUri } from "@lichen-wiki/client/at-uri";
 import {
 	type CheckProblem,
 	checkNewNoteTitle,
@@ -30,10 +31,10 @@ import { pollUntil, type WaitOptions } from "./wait.ts";
 
 type HeadOutcome = "accepted" | "lost" | "timeout";
 
-// The appview types its URIs as any at-uri; a record names its wiki, note and parent by a record's.
-function recordUri(uri: ResourceUri): CanonicalResourceUri {
-	if (!isCanonicalResourceUri(uri)) throw new Error(`${uri} names no record`);
-	return uri;
+// The appview types its URIs as any at-uri; a record names its wiki, note and parent by a record's, public or in a space.
+function recordUri(uri: ResourceUri): RecordUri {
+	if (isCanonicalResourceUri(uri) || isSpaceRecordUri(uri)) return uri;
+	throw new Error(`${uri} names no record`);
 }
 
 /** Polls until the appview names `revision` the head; `parent` is null for a new note. */
@@ -107,7 +108,7 @@ interface PushRun {
 	readonly appview: Client;
 	readonly pds: Client;
 	readonly author: Did;
-	readonly wiki: CanonicalResourceUri;
+	readonly wiki: RecordUri;
 	readonly wait: WaitOptions;
 	readonly message: string | undefined;
 	readonly state: Record<string, SyncedNote>;

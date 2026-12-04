@@ -4,7 +4,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { ResourceUri } from "@atcute/lexicons/syntax";
 import { describeProblem } from "@lichen-wiki/client/problems";
 import { getWiki } from "@lichen-wiki/sync/appview";
-import { resolveWiki } from "@lichen-wiki/sync/identity";
+import { resolveOwner } from "@lichen-wiki/sync/identity";
 import type { PullReport } from "@lichen-wiki/sync/pull";
 import { pullWiki } from "@lichen-wiki/sync/pull";
 import {
@@ -144,7 +144,9 @@ async function linkedWiki(
 	const linked = await findLinkedFolder(cwd);
 	if (linked) {
 		const { root, link } = linked;
-		if (typed && (await resolveTyped(typed)) !== link.wiki) {
+		const named =
+			typed && (await resolveTyped(appview, typed).catch(() => null));
+		if (typed && named !== link.wiki) {
 			throw new Error(`${root} already syncs with ${link.wiki}.`);
 		}
 		return { root, wiki: link.wiki, known: link.notes };
@@ -158,20 +160,26 @@ async function linkedWiki(
 		);
 	}
 	const wiki = typed
-		? await resolveTyped(typed)
+		? await resolveTyped(appview, typed)
 		: await chooseWiki(out, ask, appview, account);
 	out.note(`Linking ${root} to ${wiki}`);
 	return { root, wiki, known: {} };
 }
 
-async function resolveTyped(typed: string): Promise<ResourceUri> {
+async function resolveTyped(
+	appview: Context["appview"],
+	typed: string,
+): Promise<ResourceUri> {
 	const ref = parseWikiRef(typed);
 	if (!ref?.slug) {
 		throw new Error(
 			`Name a wiki as @owner/slug, or paste its lichen.wiki link: "${typed}"`,
 		);
 	}
-	return resolveWiki(ref.actor, ref.slug);
+	const did = await resolveOwner(ref.actor);
+	const view = await getWiki(appview, { did, slug: ref.slug });
+	if (!view) throw new Error(`lichen.wiki shows you no wiki at ${typed}.`);
+	return view.uri;
 }
 
 async function chooseWiki(
@@ -194,7 +202,7 @@ async function chooseWiki(
 		"Which wiki does this folder sync with? Its number or @owner/slug",
 	);
 	const picked = wikis[Number(answer) - 1];
-	return picked ? picked.uri : resolveTyped(answer);
+	return picked ? picked.uri : resolveTyped(appview, answer);
 }
 
 function showResult(
