@@ -25,7 +25,7 @@ test("publishes the wiki and its owner's grant in one commit, then waits until t
 			slug: "field-notes",
 			name: "Field Notes",
 			noteCount: 0,
-			role: "admin",
+			role: "contributor",
 		},
 		seen: true,
 	});

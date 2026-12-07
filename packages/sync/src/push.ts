@@ -1,5 +1,10 @@
 import type { Client } from "@atcute/client";
-import type { Did, ResourceUri } from "@atcute/lexicons/syntax";
+import {
+	type CanonicalResourceUri,
+	type Did,
+	isCanonicalResourceUri,
+	type ResourceUri,
+} from "@atcute/lexicons/syntax";
 import * as TID from "@atcute/tid";
 import {
 	type CheckProblem,
@@ -24,6 +29,12 @@ import { readNote, type Vault } from "./vault.ts";
 import { pollUntil, type WaitOptions } from "./wait.ts";
 
 type HeadOutcome = "accepted" | "lost" | "timeout";
+
+// The appview types its URIs as any at-uri; a record names its wiki, note and parent by a record's.
+function recordUri(uri: ResourceUri): CanonicalResourceUri {
+	if (!isCanonicalResourceUri(uri)) throw new Error(`${uri} names no record`);
+	return uri;
+}
 
 /** Polls until the appview names `revision` the head; `parent` is null for a new note. */
 async function waitForHead(
@@ -96,7 +107,7 @@ interface PushRun {
 	readonly appview: Client;
 	readonly pds: Client;
 	readonly author: Did;
-	readonly wiki: ResourceUri;
+	readonly wiki: CanonicalResourceUri;
 	readonly wait: WaitOptions;
 	readonly message: string | undefined;
 	readonly state: Record<string, SyncedNote>;
@@ -194,7 +205,7 @@ export async function applyPush(
 		appview,
 		pds,
 		author,
-		wiki,
+		wiki: recordUri(wiki),
 		wait,
 		message,
 		state: { ...known },
@@ -255,17 +266,18 @@ async function pushEdit(
 		return;
 	}
 
+	const noteRef = recordUri(uri);
 	const createdAt = new Date().toISOString();
 	const revision = revisionWrite(run.author, TID.now(), {
-		noteRef: uri,
-		parentRevision: current.latestRevisionUri,
+		noteRef,
+		parentRevision: recordUri(current.latestRevisionUri),
 		diff: createDiff(current.content, content),
 		message: run.message,
 		createdAt,
 	});
 	await putRecord(run.pds, revision);
 	const snapshot = snapshotWrite(run.author, {
-		noteRef: uri,
+		noteRef,
 		wikiRef: run.wiki,
 		slug: current.slug,
 		title: current.title,
