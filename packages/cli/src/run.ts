@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import type { Client } from "@atcute/client";
 import { lichenAppview } from "@lichen-wiki/sync/appview";
@@ -85,7 +86,15 @@ export async function run(
 				terminal.ask === undefined
 					? terminalAsk(terminal.env, values["no-input"] === true)
 					: terminal.ask,
-			appview: terminal.appview ?? lichenAppview(),
+			appview:
+				terminal.appview ??
+				lichenAppview({
+					sleep,
+					onWait: (seconds) =>
+						out.note(
+							`lichen.wiki limits reads by the minute; going on in ${seconds} s`,
+						),
+				}),
 			pds: terminal.pds ?? accountPds,
 			cwd: terminal.cwd,
 			env: terminal.env,

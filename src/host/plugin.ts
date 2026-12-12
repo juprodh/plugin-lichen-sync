@@ -72,7 +72,7 @@ export class LichenSyncPlugin extends Plugin {
 		null;
 	/** One per side of a sync in progress. */
 	private readonly renameLogs = new Set<RenameLog>();
-	private readonly appview = lichenAppview();
+	private readonly appview = lichenAppview({ sleep });
 	private readonly sessions = vaultSecret(this.app, "session", parseSessions);
 	private readonly oauth = lichenOAuth({
 		sessions: this.sessions,

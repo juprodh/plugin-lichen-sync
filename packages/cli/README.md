@@ -27,6 +27,7 @@ Public wikis sync without an account; publishing needs you signed in and allowed
 - When you and lichen.wiki changed the same lines, the note takes lichen.wiki's version and yours is kept in `Lichen conflicts/`. Fold it in, delete the copy, and sync again.
 - A note deleted on lichen.wiki is removed from the folder; lichen.wiki keeps its history. If you had edited it, your version is kept in `Lichen conflicts/`.
 - Before publishing, `sync` lists what it will publish and asks for a message describing your changes. With none, lichen.wiki's History shows its own label for each change.
+- lichen.wiki limits reads by the minute, so a first sync of a large wiki pauses now and then, says for how long, and goes on.
 - The folder's link and sync state are in `.lichen/state.json`. Deleting it unlinks the folder.
 
 ## In scripts and agents

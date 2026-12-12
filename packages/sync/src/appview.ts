@@ -1,6 +1,7 @@
 import {
 	Client,
 	ClientResponseError,
+	type FetchHandler,
 	ok,
 	simpleFetchHandler,
 } from "@atcute/client";
@@ -17,10 +18,42 @@ import {
 export const LICHEN_ORIGIN = "https://lichen.wiki";
 const PAGE_SIZE = 100;
 
-export function lichenAppview(): Client {
+// lichen.wiki counts reads by the minute, so a reply that does not say how long waits one out.
+const DEFAULT_WAIT_SECONDS = 60;
+const LONGEST_WAIT_SECONDS = 120;
+const RETRIES = 3;
+
+export interface RateLimitOptions {
+	/** The host's timer: the sync also runs where there is no window. */
+	readonly sleep: (ms: number) => Promise<void>;
+	readonly onWait?: (seconds: number) => void;
+}
+
+export function lichenAppview(options: RateLimitOptions): Client {
 	return new Client({
-		handler: simpleFetchHandler({ service: LICHEN_ORIGIN }),
+		handler: waitOutRateLimits(
+			simpleFetchHandler({ service: LICHEN_ORIGIN }),
+			options,
+		),
 	});
+}
+
+/** A first sync reads each note in its own request, more than a minute allows from about 115 notes. @internal */
+export function waitOutRateLimits(
+	fetch: FetchHandler,
+	{ sleep, onWait }: RateLimitOptions,
+): FetchHandler {
+	return async (pathname, init) => {
+		for (let retries = 0; ; retries++) {
+			const response = await fetch(pathname, init);
+			if (response.status !== 429 || retries === RETRIES) return response;
+			const seconds =
+				Number(response.headers.get("retry-after")) || DEFAULT_WAIT_SECONDS;
+			if (seconds > LONGEST_WAIT_SECONDS) return response;
+			onWait?.(seconds);
+			await sleep(seconds * 1000);
+		}
+	};
 }
 
 // Ingest's own check, so false means ingest would drop the viewer's revisions.
