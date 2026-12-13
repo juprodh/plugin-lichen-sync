@@ -1,7 +1,11 @@
 import { createInterface } from "node:readline/promises";
 
-/** The answer, or `fallback` when it is left empty. */
-export type Ask = (question: string, fallback?: string) => Promise<string>;
+/** The answer, or `fallback` when it is left empty. Aborting `signal` takes the question back, and rejects. */
+export type Ask = (
+	question: string,
+	fallback?: string,
+	signal?: AbortSignal,
+) => Promise<string>;
 
 /** Claude Code sets CLAUDECODE and CI runners set CI, whatever their terminal. */
 export function isUnattended(
@@ -27,7 +31,7 @@ export function terminalAsk(
 	) {
 		return null;
 	}
-	return async (question, fallback) => {
+	return async (question, fallback, signal) => {
 		const lines = createInterface({
 			input: process.stdin,
 			output: process.stderr,
@@ -38,11 +42,16 @@ export function terminalAsk(
 			fallback ? `${question} (Enter for ${fallback}): ` : `${question}: `,
 		);
 		try {
-			const answer = (await lines.question(shown)).trim();
+			const answer = (
+				await (signal
+					? lines.question(shown, { signal })
+					: lines.question(shown))
+			).trim();
 			return answer || (fallback ?? "");
-		} catch {
-			// Ctrl-D closes the input: read as an empty answer, it would accept a default and go on to write.
+		} catch (err) {
 			process.stderr.write("\n");
+			if (signal?.aborted) throw err;
+			// Ctrl-D closes the input: read as an empty answer, it would accept a default and go on to write.
 			return process.exit(130);
 		} finally {
 			lines.close();

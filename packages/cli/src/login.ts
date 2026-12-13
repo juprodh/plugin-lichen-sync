@@ -6,6 +6,7 @@ import type { OAuthClient } from "@atcute/oauth-node-client";
 import { syncPluginClientMetadata } from "@lichen-wiki/client/sync-plugin-oauth";
 import { LICHEN_ORIGIN } from "@lichen-wiki/sync/appview";
 import { lichenOAuth, type PendingSignIns } from "@lichen-wiki/sync/oauth";
+import { CliError } from "./errors.ts";
 import { type SessionFile, writeSessionFile } from "./session-file.ts";
 
 const SIGN_IN_TIMEOUT_MS = 5 * 60_000;
@@ -40,11 +41,18 @@ export function cliOAuth(dir: string, file: SessionFile): OAuthClient {
 	);
 }
 
+/** Asks for the address the browser could not open, until `signal` says it answered by itself. */
+type AskPasted = (
+	redirectUri: string,
+	signal: AbortSignal,
+) => Promise<URLSearchParams>;
+
 /** Signs in through the browser, replacing any session already saved. */
 export async function signIn(
 	dir: string,
 	identifier: ActorIdentifier,
 	show: (url: URL) => void,
+	askPasted: AskPasted | null,
 ): Promise<Did> {
 	const callback = await listenForCallback(SIGN_IN_TIMEOUT_MS);
 	try {
@@ -55,13 +63,50 @@ export async function signIn(
 			redirectUri,
 		});
 		show(url);
-		const { session } = await oauth.callback(await callback.params, {
-			redirectUri,
-		});
+		const answer = await browserAnswer(callback, askPasted);
+		const { session } = await oauth.callback(answer, { redirectUri });
 		return session.did;
 	} finally {
 		callback.close();
 	}
+}
+
+/**
+ * The browser's answer, straight from it or pasted: a browser on another machine cannot reach this one's loopback.
+ * @internal
+ */
+export async function browserAnswer(
+	{
+		params,
+		redirectUri,
+	}: { params: Promise<URLSearchParams>; redirectUri: string },
+	askPasted: AskPasted | null,
+): Promise<URLSearchParams> {
+	if (!askPasted) return params;
+	const answered = new AbortController();
+	try {
+		return await Promise.race([
+			params,
+			askPasted(redirectUri, answered.signal),
+		]);
+	} finally {
+		answered.abort();
+	}
+}
+
+/** The answer in the address the browser ended on, which starts with this login's redirect. */
+export function pastedAnswer(
+	typed: string,
+	redirectUri: string,
+): URLSearchParams {
+	const url = URL.parse(typed);
+	if (!url?.search || url.origin + url.pathname !== redirectUri) {
+		throw new CliError(
+			"usage",
+			`Paste the whole address, it starts with ${redirectUri}?`,
+		);
+	}
+	return url.searchParams;
 }
 
 /**

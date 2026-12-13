@@ -4,7 +4,7 @@ import { bareActor } from "@lichen-wiki/sync/identity";
 import { askUntil } from "../ask-until.ts";
 import type { Command } from "../command.ts";
 import { CliError } from "../errors.ts";
-import { openBrowser, signIn } from "../login.ts";
+import { openBrowser, pastedAnswer, signIn } from "../login.ts";
 import { paint } from "../output.ts";
 import { notAHandle, ownerDid } from "../owner.ts";
 import { configDir } from "../session-file.ts";
@@ -15,7 +15,10 @@ export const login: Command = {
 	summary: "Log in with your browser",
 	details: `Log in with your atmosphere account, such as Bluesky, in your browser. You need
 it to sync your edits and your private wikis, not to read public ones. A login
-lasts up to two weeks.`,
+lasts up to two weeks.
+
+When your browser is on another machine, as over SSH, it ends on a page it
+cannot open: paste that page's address in the terminal.`,
 	options: {},
 	examples: [["login alice.bsky.social", "Log in as alice"]],
 	async run({ out, ask, env, self }, { positionals }) {
@@ -42,16 +45,31 @@ lasts up to two weeks.`,
 						findAccount,
 					)
 				: await findAccount(typed ?? "");
-		const did = await signIn(configDir(env), actor, (url) => {
+		const show = (url: URL) => {
 			out.note(`Opening your browser to log in, or visit:\n${url.href}`);
 			out.progress("Waiting for your browser");
 			openBrowser(url);
-		}).catch((err) => {
-			if (err instanceof OAuthCallbackError && err.error === "access_denied") {
-				throw new CliError("failed", "Login cancelled");
-			}
-			throw err;
-		});
+		};
+		const askPasted =
+			ask &&
+			((redirectUri: string, signal: AbortSignal) =>
+				askUntil(
+					(question, fallback) => ask(question, fallback, signal),
+					out,
+					"Waiting for your browser. If it ends on a page it can't open, paste that page's address here",
+					(typed) => pastedAnswer(typed, redirectUri),
+				));
+		const did = await signIn(configDir(env), actor, show, askPasted).catch(
+			(err) => {
+				if (
+					err instanceof OAuthCallbackError &&
+					err.error === "access_denied"
+				) {
+					throw new CliError("failed", "Login cancelled");
+				}
+				throw err;
+			},
+		);
 		const handle = isDid(actor) ? null : actor;
 		out.line(
 			`${paint("green", "✓")} Logged in as ${paint("bold", handle ?? did)}`,

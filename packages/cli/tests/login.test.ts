@@ -2,7 +2,11 @@ import { expect, test } from "bun:test";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { listenForCallback } from "../src/login.ts";
+import {
+	browserAnswer,
+	listenForCallback,
+	pastedAnswer,
+} from "../src/login.ts";
 import { readSessionFile, writeSessionFile } from "../src/session-file.ts";
 import { lichen } from "./terminal.ts";
 
@@ -22,6 +26,52 @@ test("takes the authorization response the browser brings back, and only that", 
 	} finally {
 		callback.close();
 	}
+});
+
+test("takes the address pasted from a browser on another machine", async () => {
+	const callback = await listenForCallback(60_000);
+	try {
+		const answer = await browserAnswer(callback, async (redirectUri) =>
+			pastedAnswer(`${redirectUri}?code=abc&state=xyz`, redirectUri),
+		);
+
+		expect(Object.fromEntries(answer)).toEqual({ code: "abc", state: "xyz" });
+	} finally {
+		callback.close();
+	}
+});
+
+test("takes the question back once the browser answers by itself", async () => {
+	const callback = await listenForCallback(60_000);
+	try {
+		let question: AbortSignal | undefined;
+		const answer = browserAnswer(callback, (_, signal) => {
+			question = signal;
+			return new Promise(() => {});
+		});
+		expect(question?.aborted).toBe(false);
+
+		await fetch(`${callback.redirectUri}?code=abc&state=xyz`);
+
+		expect((await answer).get("code")).toBe("abc");
+		expect(question?.aborted).toBe(true);
+	} finally {
+		callback.close();
+	}
+});
+
+test.each([
+	["nothing", ""],
+	["another login's address", "http://127.0.0.1:1/callback?code=abc"],
+	[
+		"the login page's address",
+		"https://bsky.social/oauth/authorize?client_id=x",
+	],
+	["an address with no answer", "http://127.0.0.1:4321/callback"],
+])("refuses %s pasted for the browser's answer", (_, typed) => {
+	expect(() => pastedAnswer(typed, "http://127.0.0.1:4321/callback")).toThrow(
+		"it starts with http://127.0.0.1:4321/callback?",
+	);
 });
 
 test("gives up when the browser never answers", async () => {

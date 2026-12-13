@@ -16,7 +16,7 @@ lichen sync -m "Planting notes"       # sync, with an edit summary
 
 | Command | Does |
 |---|---|
-| `lichen login [handle]` | Logs in with your atmosphere account, such as Bluesky. |
+| `lichen login [handle]` | Logs in with your atmosphere account, such as Bluesky. Over SSH, paste the address your browser ends on in the terminal. |
 | `lichen logout` | Logs out, ending the session on your account's server too. |
 | `lichen list [@owner \| --bookmarks \| --all [words]]` | Lists your wikis, an owner's, the ones you bookmarked, or every wiki you can read (newest first, or matching words). |
 | `lichen new [name]` | Creates a public wiki, empty. `--address`, `--description` and `--language` set the rest; in a terminal it asks. |
