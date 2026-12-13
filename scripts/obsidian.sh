@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Opens a test vault with the plugin in Obsidian on a virtual display, DevTools on localhost,
-# and rebuilds main.js on change. Run in `nix develop path:.#obsidian`.
+# and rebuilds main.js on change. Run in `nix develop .#obsidian`.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 dev_dir=${LICHEN_SYNC_DEV_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/lichen-sync-dev}
 vault=$dev_dir/vault
 port=${DEVTOOLS_PORT:-9222}
-: "${HOT_RELOAD_PLUGIN:?run in nix develop path:.#obsidian}"
+: "${HOT_RELOAD_PLUGIN:?run in nix develop .#obsidian}"
 
 # The plugin's folder is the vault's own, not a link to the repo, so data.json stays with its vault.
 plugins=$vault/.obsidian/plugins

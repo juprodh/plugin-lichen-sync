@@ -5,14 +5,14 @@ The Obsidian plugin that syncs the notes of your Lichen wikis with a vault folde
 ## Commands
 
 ```
-nix develop path:.        # bun
+nix develop .        # bun; `path:.` would copy node_modules into the store
 bun run lint:fix && bun run typecheck && bun run knip && bun test   # CI's checks (.tangled/workflows/ci.yml)
 bun run build             # main.js, minified
 bun run dev               # main.js, rebuilt on change
 bun run --cwd packages/cli build   # packages/cli/dist/lichen.js, the CLI in one file
 node packages/cli/dist/lichen.js --help
 
-nix develop path:.#obsidian -c scripts/obsidian.sh   # the plugin in a test Obsidian, headless
+nix develop .#obsidian -c scripts/obsidian.sh   # the plugin in a test Obsidian, headless
 bun scripts/devtools.ts eval|open|screenshot|logs    # drive that Obsidian
 ```
 

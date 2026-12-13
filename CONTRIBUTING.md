@@ -6,7 +6,7 @@ Lichen Sync lives on Tangled: <https://tangled.org/juprodh.me/plugin-lichen-sync
 - Send a change as a pull request on Tangled, after running the checks CI runs:
 
 ```
-nix develop path:.        # or install Bun yourself
+nix develop .        # or install Bun yourself
 bun install
 bun run lint && bun run typecheck && bun run knip && bun test
 ```
