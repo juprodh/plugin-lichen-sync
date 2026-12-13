@@ -6,6 +6,8 @@ import {
 	signedInTokenSession,
 	type TokenSession,
 } from "@lichen-wiki/sync/read-tokens";
+import type { Context } from "./command.ts";
+import { CliError, toCliError } from "./errors.ts";
 import { cliOAuth } from "./login.ts";
 import {
 	configDir,
@@ -29,22 +31,34 @@ export async function savedAccount(env: Env): Promise<Account | null> {
 	return file && did ? { did, dir, file } : null;
 }
 
-export async function requireAccount(env: Env): Promise<Account> {
+export async function requireAccount({
+	env,
+	self,
+}: Pick<Context, "env" | "self">): Promise<Account> {
 	const account = await savedAccount(env);
-	if (!account) throw new Error("Not signed in. Run lichen login first.");
+	if (!account) {
+		throw new CliError("not-logged-in", `Not logged in, run: ${self} login`);
+	}
 	return account;
 }
 
 /** The account's PDS, refreshing the session when it is due. */
-export async function accountPds(account: Account): Promise<Client> {
+export async function accountPds(
+	account: Account,
+	self: string,
+): Promise<Client> {
 	try {
 		const session = await cliOAuth(account.dir, account.file).restore(
 			account.did,
 		);
 		return new Client({ handler: session });
 	} catch (err) {
-		const reason = err instanceof Error ? err.message : String(err);
-		throw new Error(`Your session ended. Run lichen login again. (${reason})`);
+		const error = toCliError(err);
+		if (error.code === "unreachable") throw error;
+		throw new CliError(
+			"session-ended",
+			`Session expired, log in again: ${self} login`,
+		);
 	}
 }
 

@@ -8,12 +8,15 @@ import { writeSessionFile } from "../src/session-file.ts";
 /** Runs `lichen` with `args`, answering questions from `answers` in order, or with no one to ask. */
 export async function lichen(
 	args: string[],
-	options: Partial<Terminal> & { answers?: string[] } = {},
+	{
+		answers: given,
+		...options
+	}: Partial<Terminal> & { answers?: string[] } = {},
 ) {
 	const stdout: string[] = [];
 	const stderr: string[] = [];
 	const asked: string[] = [];
-	const answers = options.answers ? [...options.answers] : null;
+	const answers = given ? [...given] : null;
 	const ask: Ask | null = answers
 		? async (question, fallback) => {
 				asked.push(question);
@@ -24,6 +27,9 @@ export async function lichen(
 		stdout: { write: (text: string) => stdout.push(text) },
 		stderr: { write: (text: string) => stderr.push(text) },
 		stdoutIsTerminal: false,
+		stderrIsTerminal: false,
+		columns: 80,
+		self: "lichen",
 		env: {},
 		cwd: "/nowhere",
 		ask,

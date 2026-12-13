@@ -1,10 +1,13 @@
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { ResourceUri } from "@atcute/lexicons/syntax";
+import { isActorIdentifier, type ResourceUri } from "@atcute/lexicons/syntax";
+import { checkRevision } from "@lichen-wiki/client/check";
+import { revisionMessage } from "@lichen-wiki/client/fields";
 import { describeProblem } from "@lichen-wiki/client/problems";
-import { getWiki } from "@lichen-wiki/sync/appview";
-import { resolveOwner } from "@lichen-wiki/sync/identity";
+import { getNote, getWiki, listNotes } from "@lichen-wiki/sync/appview";
+import { bareActor } from "@lichen-wiki/sync/identity";
+import { plural } from "@lichen-wiki/sync/plural";
 import type { PullReport } from "@lichen-wiki/sync/pull";
 import { pullWiki } from "@lichen-wiki/sync/pull";
 import {
@@ -13,110 +16,217 @@ import {
 	type PushReport,
 	planPush,
 } from "@lichen-wiki/sync/push";
-import { needsAttention } from "@lichen-wiki/sync/report";
 import type { WikiState } from "@lichen-wiki/sync/sync-state";
 import { parseWikiRef, yourWikis } from "@lichen-wiki/sync/wiki-search";
 import { type Account, savedAccount } from "../account.ts";
+import { askUntil } from "../ask-until.ts";
+import { attention } from "../attention.ts";
 import type { Command, Context } from "../command.ts";
+import { CliError, toCliError } from "../errors.ts";
 import { findLinkedFolder, writeFolderLink } from "../folder-state.ts";
 import { folderVault } from "../fs-vault.ts";
-import type { Output } from "../output.ts";
+import { paint, plainText } from "../output.ts";
+import { ownerDid } from "../owner.ts";
+import { previewVault } from "../preview-vault.ts";
+import { wikiLink, wikiRef } from "../wiki-label.ts";
 
 // The whole linked folder is the wiki, as a whole-vault wiki is in the plugin.
 const FOLDER = "";
 
 type WikiView = NonNullable<Awaited<ReturnType<typeof getWiki>>>;
 
+/** Why the folder's edits stay unpublished. */
+interface Blocked {
+	readonly code: "not-logged-in" | "cannot-edit";
+	readonly message: string;
+	readonly paths: readonly string[];
+}
+
+interface Outcome {
+	readonly pulled: PullReport;
+	readonly pushed: PushReport;
+	readonly blocked: Blocked | null;
+}
+
 export const sync: Command = {
-	usage: "sync [<wiki>] [-m message]",
-	summary:
-		"Bring the wiki's changes into this folder, then publish yours. The first sync in a folder links it to <wiki>: @owner/slug or its lichen.wiki link.",
-	options: { message: { type: "string", short: "m" } },
+	args: "[wiki]",
+	maxArgs: Number.POSITIVE_INFINITY,
+	summary: "Sync this folder with its wiki",
+	details: `Bring the wiki's changes into this folder, then yours to Lichen. The first sync
+links the folder to the wiki you name: @owner/wiki, or its lichen.wiki link.
+
+Exits 0 when the folder and the wiki match, 1 when they differ, and 2 when the
+sync could not run.`,
+	options: {
+		message: {
+			type: "string",
+			short: "m",
+			value: "<text>",
+			about: "Edit summary, shown in each note's history",
+		},
+		"dry-run": {
+			type: "boolean",
+			short: "n",
+			about: "Show what a sync would do, changing nothing",
+		},
+	},
+	examples: [
+		["sync @alice.bsky.social/garden", "Link this folder, and bring notes in"],
+		["sync -n", "Preview"],
+		['sync -m "Plant the moss notes"', "Sync, with an edit summary"],
+	],
 	async run(context, { values, positionals }) {
 		const { out, appview, env } = context;
+		const dryRun = values["dry-run"] === true;
+		checkArguments(context, positionals, values["message"]);
 		const account = await savedAccount(env);
-		const { root, wiki, known } = await linkedWiki(
+		out.progress("Finding the wiki");
+		const { root, wiki, known, isNew } = await linkedWiki(
 			context,
 			account,
 			positionals[0],
 		);
 		const view = await getWiki(appview, wiki, account?.did);
-		if (!view) throw new Error(`lichen.wiki shows you no wiki at ${wiki}.`);
+		if (!view) throw await unseenWiki(context, account, wiki);
 
-		const vault = folderVault(root);
-		out.note(`Syncing ${out.paint("bold", wikiLabel(view))} with ${root}`);
-		const pulled = await pullWiki(appview, vault, wiki, FOLDER, known);
-		await writeFolderLink(root, { wiki, notes: pulled.state });
-
-		const plan = await planPush(vault, FOLDER, pulled.state);
-		const { pushed, blocked } = await publish(context, plan, {
-			account,
-			view,
-			root,
-			state: pulled.state,
-			message: values["message"],
-		});
-
-		const attention = needsAttention(pulled.report, pushed);
-		const refused = pushed?.refused ?? plan.refused;
-		const matches = !blocked && attention.length === 0 && refused.length === 0;
-		showResult(out, pulled.report, pushed);
-		for (const { text, paths } of attention) {
-			out.line(`${out.paint("yellow", "!")} ${text}: ${paths.join(", ")}`);
-		}
-		for (const { path, problem } of refused) {
-			out.line(
-				`${out.paint("red", "✗")} ${path}: ${describeProblem(problem, "en")}`,
-			);
-		}
-		if (blocked) out.line(`${out.paint("yellow", "!")} ${blocked}`);
-		const label = wikiLabel(view);
-		out.line(
-			matches
-				? `${out.paint("green", "✓")} ${label} and this folder match`
-				: `${out.paint("yellow", "!")} ${label} and this folder differ; see above`,
-		);
-		out.data({
+		const ref = viewRef(view);
+		const doing = dryRun
+			? `Comparing ${root} with ${ref}`
+			: isNew
+				? `Linking ${root} to ${ref}`
+				: `Syncing ${root} with ${ref}`;
+		out.note(paint("dim", doing));
+		const files = folderVault(root);
+		const vault = dryRun ? previewVault(files) : files;
+		const total = isNew ? `/${view.noteCount}` : "";
+		out.progress("Reading notes");
+		const { state, report: pulled } = await pullWiki(
+			appview,
+			vault,
 			wiki,
-			folder: root,
-			pulled: pulled.report,
-			pushed,
-			refused,
-			blocked,
-			matches,
-		});
+			FOLDER,
+			known,
+			(count) => out.progress(`Reading notes ${count}${total}`),
+		);
+		if (!dryRun) await writeFolderLink(root, { wiki, notes: state });
+
+		const plan = await planPush(vault, FOLDER, state);
+		const blocked = blockedFrom(context, plan, account, view);
+		const pushed =
+			blocked || !account || plannedPaths(plan).length === 0
+				? unpublished(plan)
+				: dryRun
+					? await previewPush(context, wiki, plan)
+					: await publish(context, plan, {
+							account,
+							view,
+							root,
+							state,
+							message: values["message"],
+						});
+
+		const outcome = { pulled, pushed, blocked };
+		const link = await missingLink(context, view, state, pushed.missing);
+		const matches = showOutcome(context, outcome, view, { dryRun, plan, link });
+		out.data({ wiki, folder: root, dryRun, ...outcome, matches });
 		return matches ? 0 : 1;
 	},
 };
 
-/** Publishes the plan once asked for its message, or says why it cannot. */
+function checkArguments(
+	{ self }: Context,
+	positionals: readonly string[],
+	message: string | boolean | undefined,
+): void {
+	// Unquoted, a message leaves its first word to -m and the rest as arguments.
+	if (message && positionals.some((typed) => !parseWikiRef(typed)?.slug)) {
+		throw new CliError(
+			"usage",
+			`The message needs quotes: ${self} sync -m "${[message, ...positionals].join(" ")}"`,
+		);
+	}
+	if (typeof message === "string") editSummary(message);
+	const [typed] = positionals;
+	if (typed !== undefined && !parseWikiRef(typed)?.slug)
+		throw notAWiki(typed, self);
+	if (positionals.length > 1) {
+		throw new CliError(
+			"usage",
+			`Name one wiki, not ${positionals.length}: ${positionals.join(" ")}`,
+		);
+	}
+}
+
+/** Where to delete on Lichen what was deleted here: the note when there is one, else the wiki. */
+async function missingLink(
+	{ appview }: Context,
+	view: WikiView,
+	state: WikiState,
+	missing: readonly string[],
+): Promise<string> {
+	const found = Object.entries(state).find(
+		([, { path }]) => path === missing[0],
+	);
+	if (missing.length !== 1 || !found) return viewLink(view);
+	const note = await getNote(appview, found[0] as ResourceUri);
+	return note
+		? `${viewLink(view)}/${encodeURIComponent(note.slug)}`
+		: viewLink(view);
+}
+
+/** `@owner/wiki`, or the address kept in the folder when Lichen cannot name it. */
+async function linkedRef(
+	{ appview }: Context,
+	wiki: ResourceUri,
+): Promise<string> {
+	const view = await getWiki(appview, wiki).catch(() => null);
+	return view ? viewRef(view) : wiki;
+}
+
+function blockedFrom(
+	{ self }: Context,
+	plan: PushPlan,
+	account: Account | null,
+	view: WikiView,
+): Blocked | null {
+	const paths = plannedPaths(plan);
+	if (paths.length === 0) return null;
+	if (!account) {
+		return {
+			code: "not-logged-in",
+			message: `Not synced, log in first: ${self} login`,
+			paths,
+		};
+	}
+	if (view.viewer?.canWrite) return null;
+	return {
+		code: "cannot-edit",
+		message: `Not synced, you can't edit ${viewRef(view)}, ask its owner to add you`,
+		paths,
+	};
+}
+
 async function publish(
 	context: Context,
 	plan: PushPlan,
-	sync: {
-		account: Account | null;
+	push: {
+		account: Account;
 		view: WikiView;
 		root: string;
 		state: WikiState;
 		message: string | boolean | undefined;
 	},
-): Promise<{ pushed: PushReport | null; blocked: string | null }> {
-	const { account, view, root, state } = sync;
-	const writes = plan.edits.length + plan.notes.length + plan.moves.length;
-	if (writes === 0) return { pushed: null, blocked: null };
-	if (!account) {
-		return {
-			pushed: null,
-			blocked: "Sign in to publish your edits: lichen login",
-		};
+): Promise<PushReport> {
+	const { out, ask } = context;
+	const { account, view, root, state } = push;
+	if (ask && push.message === undefined) {
+		out.note("To sync to Lichen:");
+		showPlan((row) => out.note(`  ${row}`), plan);
 	}
-	if (!view.viewer?.canWrite) {
-		const blocked = `You cannot edit ${wikiLabel(view)}; its owner can add you on lichen.wiki.`;
-		return { pushed: null, blocked };
-	}
-
-	showPlan(context.out, plan);
-	const message = await editMessage(context, sync.message);
+	const message = await editMessage(context, push.message);
+	out.progress(
+		`Syncing ${countNotes(plan.edits.length + plan.notes.length)} to Lichen`,
+	);
 	const result = await applyPush(
 		context.appview,
 		await context.pds(account),
@@ -128,116 +238,304 @@ async function publish(
 		message,
 	);
 	await writeFolderLink(root, { wiki: view.uri, notes: result.state });
-	return { pushed: result.report, blocked: null };
+	return result.report;
 }
 
-function wikiLabel(view: WikiView): string {
-	return `@${view.ownerHandle ?? view.did}/${view.slug}`;
+function unpublished(plan: PushPlan): PushReport {
+	return {
+		pushed: [],
+		created: [],
+		behind: [],
+		lost: [],
+		pending: [],
+		taken: [],
+		moved: [],
+		refused: plan.refused,
+		missing: plan.missing,
+		heldBack: plan.heldBack,
+	};
+}
+
+/** The report `applyPush` would give if lichen.wiki stood still. */
+async function previewPush(
+	{ appview }: Context,
+	wiki: ResourceUri,
+	plan: PushPlan,
+): Promise<PushReport> {
+	// One listing, where a read per new note would meet the rate limit on a first publish.
+	const slugs = new Set<string>();
+	if (plan.notes.length > 0) {
+		for await (const { slug } of listNotes(appview, wiki)) slugs.add(slug);
+	}
+	const created: string[] = [];
+	const taken: string[] = [];
+	for (const { path, slug } of plan.notes) {
+		(slugs.has(slug) ? taken : created).push(path);
+		slugs.add(slug);
+	}
+	return {
+		...unpublished(plan),
+		pushed: plan.edits.map(({ synced }) => synced.path),
+		created,
+		taken,
+		moved: plan.moves.map(({ path }) => path),
+	};
 }
 
 /** The folder's wiki, linking the current folder when it has none and `typed` names one. */
 async function linkedWiki(
-	{ out, ask, appview, cwd }: Context,
+	context: Context,
 	account: Account | null,
 	typed: string | undefined,
-): Promise<{ root: string; wiki: ResourceUri; known: WikiState }> {
-	const linked = await findLinkedFolder(cwd);
+): Promise<{
+	root: string;
+	wiki: ResourceUri;
+	known: WikiState;
+	isNew: boolean;
+}> {
+	const linked = await findLinkedFolder(context.cwd);
 	if (linked) {
 		const { root, link } = linked;
-		const named =
-			typed && (await resolveTyped(appview, typed).catch(() => null));
-		if (typed && named !== link.wiki) {
-			throw new Error(`${root} already syncs with ${link.wiki}.`);
+		if (typed && !(await names(context, account, typed, link.wiki))) {
+			throw new CliError(
+				"usage",
+				`This folder already syncs with ${await linkedRef(context, link.wiki)}, use another folder`,
+			);
 		}
-		return { root, wiki: link.wiki, known: link.notes };
+		return { root, wiki: link.wiki, known: link.notes, isNew: false };
 	}
 
-	const root = resolve(cwd);
+	const root = resolve(context.cwd);
 	// Linking takes every markdown file below it into the wiki, which from a home folder or the root would be most of the disk.
 	if (root === homedir() || dirname(root) === root) {
-		throw new Error(
-			`Run lichen sync in the folder for the wiki, not in ${root}.`,
+		throw new CliError(
+			"usage",
+			`Run ${context.self} sync in the folder for the wiki, not in ${root}`,
 		);
 	}
 	const wiki = typed
-		? await resolveTyped(appview, typed)
-		: await chooseWiki(out, ask, appview, account);
-	out.note(`Linking ${root} to ${wiki}`);
-	return { root, wiki, known: {} };
+		? await resolveTyped(context, account, typed)
+		: await chooseWiki(context, account);
+	return { root, wiki, known: {}, isNew: true };
+}
+
+async function names(
+	context: Context,
+	account: Account | null,
+	typed: string,
+	wiki: ResourceUri,
+): Promise<boolean> {
+	try {
+		return (await resolveTyped(context, account, typed)) === wiki;
+	} catch (err) {
+		if (toCliError(err).code === "wiki-not-found") return false;
+		throw err;
+	}
+}
+
+function notAWiki(typed: string, self: string): CliError {
+	const owner = bareActor(typed).replace(/\/$/, "");
+	if (isActorIdentifier(owner)) {
+		return new CliError(
+			"usage",
+			`"${typed}" names an owner, not a wiki, see their wikis: ${self} list @${owner}`,
+		);
+	}
+	return new CliError(
+		"usage",
+		`"${typed}" is not a wiki, it should look like @owner/wiki or a lichen.wiki link`,
+	);
 }
 
 async function resolveTyped(
-	appview: Context["appview"],
+	context: Context,
+	account: Account | null,
 	typed: string,
 ): Promise<ResourceUri> {
 	const ref = parseWikiRef(typed);
-	if (!ref?.slug) {
-		throw new Error(
-			`Name a wiki as @owner/slug, or paste its lichen.wiki link: "${typed}"`,
-		);
-	}
-	const did = await resolveOwner(ref.actor);
-	const view = await getWiki(appview, { did, slug: ref.slug });
-	if (!view) throw new Error(`lichen.wiki shows you no wiki at ${typed}.`);
+	if (!ref?.slug) throw notAWiki(typed, context.self);
+	const did = await ownerDid(ref.actor);
+	const view = await getWiki(context.appview, { did, slug: ref.slug });
+	if (!view) throw await unseenWiki(context, account, typed);
 	return view.uri;
 }
 
-async function chooseWiki(
-	out: Output,
-	ask: Context["ask"],
-	appview: Context["appview"],
+/** lichen.wiki answers the same for a wiki that is missing and one the reader may not see, so this rules out a lapsed session. */
+async function unseenWiki(
+	{ pds, self }: Context,
 	account: Account | null,
-): Promise<ResourceUri> {
-	const hint =
-		"This folder syncs with no wiki yet. Name one: lichen sync @owner/slug (lichen list shows yours, lichen new creates one)";
-	if (!ask || !account) throw new Error(hint);
-	const wikis = await yourWikis(appview, account.did);
-	if (wikis.length === 0) throw new Error(hint);
-	wikis.forEach((wiki, i) => {
-		out.note(
-			`  ${i + 1}. @${wiki.ownerHandle ?? wiki.ownerDid}/${wiki.slug}  ${wiki.name}`,
-		);
-	});
-	const answer = await ask(
-		"Which wiki does this folder sync with? Its number or @owner/slug",
+	named: string,
+): Promise<CliError> {
+	if (account) await pds(account);
+	const hint = account ? "" : `, log in to check: ${self} login`;
+	return new CliError(
+		"wiki-not-found",
+		`No wiki at ${named}, or it's private${hint}`,
 	);
-	const picked = wikis[Number(answer) - 1];
-	return picked ? picked.uri : resolveTyped(appview, answer);
 }
 
-function showResult(
-	out: Output,
-	pulled: PullReport,
-	pushed: PushReport | null,
+async function chooseWiki(
+	context: Context,
+	account: Account | null,
+): Promise<ResourceUri> {
+	const { out, ask, appview, self } = context;
+	const unlinked = new CliError(
+		"usage",
+		`This folder isn't linked to a wiki yet, run: ${self} sync @owner/wiki (find yours with ${self} list, or create one with ${self} new)`,
+	);
+	if (!ask || !account) throw unlinked;
+	const wikis = await yourWikis(appview, account.did);
+	if (wikis.length === 0) throw unlinked;
+	wikis.forEach((wiki, i) => {
+		out.note(
+			`  ${paint("cyan", String(i + 1))}. ${wikiRef(wiki)}  ${paint("bold", plainText(wiki.name))}`,
+		);
+	});
+	return askUntil(
+		ask,
+		out,
+		"Which wiki does this folder sync with? Type its number or @owner/wiki",
+		(answer) =>
+			wikis[Number(answer) - 1]?.uri ?? resolveTyped(context, account, answer),
+	);
+}
+
+function showPlan(
+	print: (row: string) => void,
+	plan: PushPlan,
+	taken: readonly string[] = [],
 ): void {
-	const row = (style: "cyan" | "green", symbol: string, path: string) =>
-		out.line(`${out.paint(style, symbol)} ${path}`);
+	for (const { synced } of plan.edits)
+		print(`${paint("yellow", "~")} ${synced.path}`);
+	for (const { path } of plan.notes)
+		if (!taken.includes(path)) print(`${paint("green", "+")} ${path}`);
+	for (const { synced, path } of plan.moves)
+		print(`${paint("green", "→")} ${synced.path} → ${path}`);
+}
+
+/** Returns whether the folder and the wiki match. */
+function showOutcome(
+	{ out, self }: Context,
+	{ pulled, pushed, blocked }: Outcome,
+	view: WikiView,
+	{ dryRun, plan, link }: { dryRun: boolean; plan: PushPlan; link: string },
+): boolean {
+	const row = (style: "cyan" | "green" | "red", symbol: string, text: string) =>
+		out.line(`${paint(style, symbol)} ${text}`);
 	for (const path of pulled.written) row("cyan", "↓", path);
 	for (const path of pulled.merged)
 		row("cyan", "↓", `${path} (merged with your edits)`);
 	for (const path of pulled.deleted)
-		row("cyan", "↓", `${path} (deleted on lichen.wiki)`);
-	for (const path of pushed?.pushed ?? []) row("green", "↑", path);
-	for (const path of pushed?.created ?? []) row("green", "↑", `${path} (new)`);
-	for (const path of pushed?.moved ?? []) row("green", "→", path);
+		row("red", "✗", `${path} (deleted on Lichen)`);
+	if (dryRun || blocked) {
+		showPlan((text) => out.line(text), plan, pushed.taken);
+	} else {
+		for (const path of pushed.pushed) row("green", "↑", path);
+		for (const path of pushed.created) row("green", "↑", `${path} (new)`);
+		for (const path of pushed.moved) row("green", "→", path);
+	}
+
+	for (const path of pushed.pending) {
+		row("green", "✓", `Synced, should appear on Lichen soon: ${path}`);
+	}
+	const kinds = attention(pulled, pushed, { self, missingLink: link });
+	for (const { lines, hints } of kinds) {
+		for (const line of lines) out.line(`${paint("yellow", "!")} ${line}`);
+		for (const hint of hints) out.line(paint("dim", `  ${hint}`));
+	}
+	for (const { path, problem } of pushed.refused) {
+		row("red", "✗", `${path}: ${describeProblem(problem, "en")}`);
+	}
+	if (blocked) out.line(`${paint("yellow", "!")} ${blocked.message}`);
+
+	const brought = [
+		pulled.written,
+		pulled.merged,
+		pulled.deleted,
+		pulled.conflictCopies,
+		pulled.recoveredCopies,
+		pulled.deletedCopies,
+	].flat().length;
+	const sent = pushed.pushed.length + pushed.created.length;
+	const left =
+		kinds.flatMap(({ lines }) => lines).length +
+		pushed.refused.length +
+		(blocked?.paths.length ?? 0);
+	const label = out.link(viewRef(view), viewLink(view));
+	if (dryRun && brought + left + plannedPaths(plan).length > 0) {
+		out.line(wouldDo(brought, sent, left));
+		return false;
+	}
+
+	const counts = [
+		...(brought > 0 ? [`${brought} in`] : []),
+		...(sent > 0 ? [`${sent} out`] : []),
+		...(pushed.pending.length > 0 ? [`${pushed.pending.length} pending`] : []),
+		...(left > 0 ? [needAttention(left)] : []),
+	];
+	const matches = left + pushed.pending.length === 0;
+	const mark = matches ? paint("green", "✓") : paint("yellow", "!");
+	out.line(`${mark} ${counts.join(", ") || "In sync"} · ${label}`);
+	return matches;
 }
 
-function showPlan(out: Output, plan: PushPlan): void {
-	out.note("To publish:");
-	for (const { synced } of plan.edits)
-		out.note(`  ${out.paint("green", "~")} ${synced.path}`);
-	for (const { path } of plan.notes)
-		out.note(`  ${out.paint("green", "+")} ${path}`);
-	for (const { synced, path } of plan.moves) {
-		out.note(`  ${out.paint("green", "→")} ${synced.path} → ${path}`);
-	}
+function wouldDo(brought: number, sent: number, left: number): string {
+	const steps = [
+		...(brought > 0 ? [`${countNotes(brought)} from Lichen`] : []),
+		...(sent > 0 ? [`${countNotes(sent)} to Lichen`] : []),
+	];
+	const would =
+		steps.length > 0 || left === 0
+			? [
+					`Would ${steps.length > 0 ? `sync ${steps.join(" and ")}` : "follow your renames"}`,
+				]
+			: [];
+	const rest = left > 0 ? [needAttention(left)] : [];
+	return [...would, ...rest, "nothing was changed"].join(", ");
+}
+
+function needAttention(count: number): string {
+	return `${count} ${count === 1 ? "needs" : "need"} attention`;
+}
+
+function plannedPaths(plan: PushPlan): string[] {
+	return [
+		...plan.edits.map(({ synced }) => synced.path),
+		...plan.notes.map(({ path }) => path),
+		...plan.moves.map(({ path }) => path),
+	];
+}
+
+function countNotes(count: number): string {
+	return `${count} ${plural("note", count)}`;
+}
+
+function viewRef({ did, ...view }: WikiView): string {
+	return wikiRef({ ...view, ownerDid: did });
+}
+
+function viewLink({ did, ...view }: WikiView): string {
+	return wikiLink({ ...view, ownerDid: did });
 }
 
 // A blank message is left out, and lichen.wiki then shows its own label, in the reader's language.
 async function editMessage(
-	{ ask }: Context,
+	{ ask, out }: Context,
 	typed: string | boolean | undefined,
 ): Promise<string | undefined> {
 	if (typeof typed === "string") return typed;
-	return ask ? await ask("Describe your changes (Enter to skip)") : undefined;
+	return ask
+		? await askUntil(
+				ask,
+				out,
+				"Edit summary, what you changed and why (Enter for none, Ctrl-C to cancel)",
+				editSummary,
+			)
+		: undefined;
+}
+
+function editSummary(typed: string): string {
+	const problem = checkRevision("", revisionMessage(typed), []);
+	if (problem) throw new CliError("usage", describeProblem(problem, "en"));
+	return typed;
 }

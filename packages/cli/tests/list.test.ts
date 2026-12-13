@@ -36,7 +36,7 @@ const appview = new Client({
 		),
 });
 
-test("lists an owner's wikis by the @owner/slug sync takes, signed out", async () => {
+test("lists an owner's wikis by the @owner/wiki sync takes, signed out", async () => {
 	const { code, stdout } = await lichen(["list", "@did:plc:alice"], {
 		appview,
 		env: { XDG_CONFIG_HOME: "/nowhere" },
@@ -44,7 +44,7 @@ test("lists an owner's wikis by the @owner/slug sync takes, signed out", async (
 
 	expect(code).toBe(0);
 	expect(stdout).toBe(
-		"@alice.test/garden  Garden  1 note\n@did:plc:alice/recipes  Recipes  3 notes\n",
+		"@alice.test/garden      Garden  1 note\n@did:plc:alice/recipes  Recipes  3 notes\n",
 	);
 });
 
@@ -54,7 +54,19 @@ test("lists your own wikis only once signed in", async () => {
 		env: { XDG_CONFIG_HOME: "/nowhere" },
 	});
 
-	expect(code).toBe(1);
+	expect(code).toBe(2);
 	expect(stdout).toBe("");
 	expect(stderr).toContain("lichen login");
+});
+
+test("refuses options that exclude each other, and an empty owner", async () => {
+	for (const args of [
+		["--bookmarks", "--all"],
+		["--bookmarks", "@a.test"],
+	]) {
+		const { code, stderr } = await lichen(["list", ...args]);
+		expect(code).toBe(2);
+		expect(stderr).toContain("--bookmarks lists your own bookmarks");
+	}
+	expect((await lichen(["list", ""])).stderr).toContain("is not a handle");
 });

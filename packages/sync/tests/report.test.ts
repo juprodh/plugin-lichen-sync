@@ -56,7 +56,11 @@ test("each thing needing the user gets its own line", () => {
 test("a pull that removed deleted notes says so, and points at an edit it kept", () => {
 	const text = describeSync(
 		"Garden",
-		{ ...pull, deleted: ["w/d.md"], deletedCopies: ["w (conflicts)/e.md"] },
+		{
+			...pull,
+			deleted: ["w/d.md"],
+			deletedCopies: [{ path: "w/e.md", copy: "w (conflicts)/e.md" }],
+		},
 		null,
 	);
 	expect(text.split("\n")).toEqual([

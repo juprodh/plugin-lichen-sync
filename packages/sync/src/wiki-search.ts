@@ -11,7 +11,8 @@ import { COLLECTIONS } from "@lichen-wiki/client/collections";
 import { getWiki, listWikis, searchWikis } from "./appview.ts";
 import { bareActor, resolveOwner } from "./identity.ts";
 
-const SEARCH_LIMIT = 20;
+/** The most wikis `findWikis` gives. */
+export const SEARCH_LIMIT = 20;
 
 export interface WikiChoice {
 	readonly uri: ResourceUri;

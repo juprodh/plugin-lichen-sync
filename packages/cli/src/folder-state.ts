@@ -37,7 +37,9 @@ async function readFolderLink(root: string): Promise<FolderLink | null> {
 	if (!raw) return null;
 	const wiki = raw["wiki"];
 	if (raw["version"] !== VERSION || typeof wiki !== "string") {
-		throw new Error(`${path} is unreadable by this version of lichen.`);
+		throw new Error(
+			`Can't read ${path}, update lichen, or delete the file to link the folder again`,
+		);
 	}
 	const notes = parseSyncState({ [wiki]: raw["notes"] })[wiki] ?? {};
 	return { wiki: wiki as ResourceUri, notes };

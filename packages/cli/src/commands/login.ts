@@ -1,35 +1,62 @@
 import { isActorIdentifier, isDid } from "@atcute/lexicons/syntax";
+import { OAuthCallbackError } from "@atcute/oauth-node-client";
 import { bareActor } from "@lichen-wiki/sync/identity";
+import { askUntil } from "../ask-until.ts";
 import type { Command } from "../command.ts";
+import { CliError } from "../errors.ts";
 import { openBrowser, signIn } from "../login.ts";
+import { paint } from "../output.ts";
+import { notAHandle, ownerDid } from "../owner.ts";
 import { configDir } from "../session-file.ts";
 
 export const login: Command = {
-	usage: "login [handle]",
-	summary: "Sign in with your Atmosphere account, in the browser.",
+	args: "[handle]",
+	maxArgs: 1,
+	summary: "Log in with your browser",
+	details: `Log in with your atmosphere account, such as Bluesky, in your browser. You need
+it to sync your edits and your private wikis, not to read public ones. A login
+lasts up to two weeks.`,
 	options: {},
-	async run({ out, ask, env }, { positionals }) {
-		const typed =
-			positionals[0] ??
-			(ask ? await ask("Your handle (alice.bsky.social)") : "");
-		const actor = bareActor(typed);
-		if (!isActorIdentifier(actor)) {
-			throw new Error(
-				typed
-					? `Not a handle or a DID: "${typed}"`
-					: "Name your account: lichen login alice.bsky.social",
+	examples: [["login alice.bsky.social", "Log in as alice"]],
+	async run({ out, ask, env, self }, { positionals }) {
+		const [typed] = positionals;
+		if (typed === undefined && !ask) {
+			throw new CliError(
+				"usage",
+				`Name your account: ${self} login alice.bsky.social`,
 			);
 		}
+		const findAccount = async (answer: string) => {
+			const actor = bareActor(answer);
+			if (!isActorIdentifier(actor)) throw notAHandle(answer);
+			out.progress("Finding your account");
+			await ownerDid(actor);
+			return actor;
+		};
+		const actor =
+			typed === undefined && ask
+				? await askUntil(
+						ask,
+						out,
+						"Your handle, such as alice.bsky.social",
+						findAccount,
+					)
+				: await findAccount(typed ?? "");
 		const did = await signIn(configDir(env), actor, (url) => {
-			out.note(
-				`Sign in in your browser. If it did not open, visit:\n${url.href}`,
-			);
+			out.note(`Opening your browser to log in, or visit:\n${url.href}`);
+			out.progress("Waiting for your browser");
 			openBrowser(url);
+		}).catch((err) => {
+			if (err instanceof OAuthCallbackError && err.error === "access_denied") {
+				throw new CliError("failed", "Login cancelled");
+			}
+			throw err;
 		});
 		const handle = isDid(actor) ? null : actor;
 		out.line(
-			`${out.paint("green", "✓")} Signed in as ${out.paint("bold", handle ?? did)}`,
+			`${paint("green", "✓")} Logged in as ${paint("bold", handle ?? did)}`,
 		);
+		out.note(paint("dim", `See your wikis: ${self} list`));
 		out.data({ did, handle });
 		return 0;
 	},

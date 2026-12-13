@@ -26,22 +26,22 @@ export function describeSync(
 }
 
 /** What a sync leaves for the user, apart from refused files, each worded with the paths it names. */
-export function needsAttention(
+function needsAttention(
 	pull: PullReport,
 	push: PushReport | null,
 ): { text: string; paths: readonly string[] }[] {
 	const found = [
 		{
 			text: "Edited here and on lichen.wiki at once; your version is in",
-			paths: pull.conflictCopies,
+			paths: copies(pull.conflictCopies),
 		},
 		{
 			text: "Found without sync state; the earlier text is in",
-			paths: pull.recoveredCopies,
+			paths: copies(pull.recoveredCopies),
 		},
 		{
 			text: "Deleted on lichen.wiki after an edit here; your version is in",
-			paths: pull.deletedCopies,
+			paths: copies(pull.deletedCopies),
 		},
 		{ text: "No longer on lichen.wiki, left as is", paths: pull.gone },
 	];
@@ -67,6 +67,10 @@ export function needsAttention(
 		);
 	}
 	return found.filter(({ paths }) => paths.length > 0);
+}
+
+function copies(of: PullReport["conflictCopies"]): string[] {
+	return of.map(({ copy }) => copy);
 }
 
 function notes(count: number): string {

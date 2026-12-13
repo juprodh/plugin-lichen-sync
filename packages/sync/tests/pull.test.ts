@@ -79,7 +79,9 @@ test("a moved head merges into a file edited here, or leaves a conflict copy", a
 	expect(report.merged).toEqual(["notes/a.md"]);
 	expect(files.get("notes/b.md")).toBe("one\nTWO there\nthree\n");
 	expect(files.get("notes (conflicts)/b.md")).toBe("one\nTWO here\nthree\n");
-	expect(report.conflictCopies).toEqual(["notes (conflicts)/b.md"]);
+	expect(report.conflictCopies).toEqual([
+		{ path: "notes/b.md", copy: "notes (conflicts)/b.md" },
+	]);
 	expect(after[noteUri("a")]?.base).toBe("one\nTWO there\nthree\n");
 });
 
@@ -133,7 +135,9 @@ test("a note deleted on lichen.wiki leaves the folder and the sync state, an edi
 	expect([...files.keys()]).toEqual(["notes (conflicts)/b.md"]);
 	expect(files.get("notes (conflicts)/b.md")).toBe("b body, edited");
 	expect(report.deleted).toEqual(["notes/a.md"]);
-	expect(report.deletedCopies).toEqual(["notes (conflicts)/b.md"]);
+	expect(report.deletedCopies).toEqual([
+		{ path: "notes/b.md", copy: "notes (conflicts)/b.md" },
+	]);
 	expect(report.gone).toEqual([]);
 	expect(after).toEqual({});
 });
@@ -191,7 +195,9 @@ test("without sync state, a file at the note's name is taken, its text set aside
 	const { state, report } = await pullWiki(client, vault, WIKI, "notes", {});
 
 	expect(report.written).toEqual([]);
-	expect(report.recoveredCopies).toEqual(["notes (conflicts)/b.md"]);
+	expect(report.recoveredCopies).toEqual([
+		{ path: "notes/b.md", copy: "notes (conflicts)/b.md" },
+	]);
 	expect(files.get("notes/b.md")).toBe("b body");
 	expect(files.get("notes (conflicts)/b.md")).toBe("b at some older revision");
 	expect(Object.values(state).map((s) => s.path)).toEqual([
@@ -226,6 +232,8 @@ test("a whole-vault wiki writes at the root and keeps conflict copies in their o
 		state,
 	);
 
-	expect(report.conflictCopies).toEqual(["Lichen conflicts/b.md"]);
+	expect(report.conflictCopies).toEqual([
+		{ path: "b.md", copy: "Lichen conflicts/b.md" },
+	]);
 	expect(files.get("Lichen conflicts/b.md")).toBe("mine\n");
 });

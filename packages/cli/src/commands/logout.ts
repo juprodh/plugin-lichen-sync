@@ -1,6 +1,7 @@
 import { signedInDid } from "@lichen-wiki/sync/oauth";
 import type { Command } from "../command.ts";
 import { cliOAuth } from "../login.ts";
+import { paint } from "../output.ts";
 import {
 	configDir,
 	readSessionFile,
@@ -8,26 +9,32 @@ import {
 } from "../session-file.ts";
 
 export const logout: Command = {
-	usage: "logout",
-	summary: "Sign out, ending the session on your PDS.",
+	args: "",
+	maxArgs: 0,
+	summary: "Log out",
+	details: "Log out, ending the session here and on your account's server.",
 	options: {},
+	examples: [["logout", "Log out"]],
 	async run({ out, env }) {
 		const dir = configDir(env);
 		const file = await readSessionFile(dir);
 		const did = file && signedInDid(file.sessions);
+		let revoked = true;
 		if (file && did) {
 			try {
 				await cliOAuth(dir, file).revoke(did);
-			} catch (err) {
-				const reason = err instanceof Error ? err.message : String(err);
-				out.note(
-					`${out.paint("yellow", "!")} Your PDS did not end the session, which expires on its own. ${reason}`,
-				);
+			} catch {
+				revoked = false;
 			}
 		}
 		await removeSessionFile(dir);
-		out.line(did ? `${out.paint("green", "✓")} Signed out` : "Not signed in.");
-		out.data({ signedOut: did ?? null });
+		out.line(did ? `${paint("green", "✓")} Logged out` : "Not logged in");
+		if (!revoked) {
+			out.note(
+				`${paint("yellow", "!")} Your account's server didn't answer, the session will expire there on its own`,
+			);
+		}
+		out.data({ loggedOut: did ?? null });
 		return 0;
 	},
 };

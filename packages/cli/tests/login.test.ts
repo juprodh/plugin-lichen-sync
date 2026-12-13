@@ -27,16 +27,16 @@ test("takes the authorization response the browser brings back, and only that", 
 test("gives up when the browser never answers", async () => {
 	const callback = await listenForCallback(10);
 	try {
-		await expect(callback.params).rejects.toThrow("Run lichen login again");
+		await expect(callback.params).rejects.toThrow("No answer from the browser");
 	} finally {
 		callback.close();
 	}
 });
 
-test("asks for the account when no one can be asked, exiting 1", async () => {
+test("asks for the account when no one can be asked, exiting 2", async () => {
 	const { code, stderr } = await lichen(["login"]);
 
-	expect(code).toBe(1);
+	expect(code).toBe(2);
 	expect(stderr).toContain("lichen login alice.bsky.social");
 });
 
@@ -53,6 +53,17 @@ test("signs out with no session to end, removing the file", async () => {
 	});
 
 	expect(code).toBe(0);
-	expect(JSON.parse(stdout)).toEqual({ signedOut: null });
+	expect(JSON.parse(stdout)).toEqual({ loggedOut: null });
 	expect(await readSessionFile(dir)).toBeNull();
+});
+
+test.each([
+	["alice", "did you mean alice.bsky.social?"],
+	["alice@example.com", "is an email, use a handle"],
+	["alice smith", "it should look like alice.bsky.social"],
+])("says how to write a handle instead of %p", async (typed, help) => {
+	const { code, stderr } = await lichen(["login", typed]);
+
+	expect(code).toBe(2);
+	expect(stderr).toContain(help);
 });

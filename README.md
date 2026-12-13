@@ -26,7 +26,7 @@ Public wikis sync without an account. To send your edits, or to sync the private
 The plugin collects no telemetry, and contacts only:
 
 - lichen.wiki, to read and search wikis, and to bring your sign-in back to Obsidian
-- your PDS and its sign-in server, to save your edits once you sign in
+- your PDS and its sign-in server, once you sign in, to save your edits and to prove to lichen.wiki which account is reading
 - public.api.bsky.app and cdn.bsky.app, for handles and avatars
 - plc.directory, or a `did:web` account's domain, to find your PDS at sign-in
 - typeahead.waow.tech, to suggest handles as you type them

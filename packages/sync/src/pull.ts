@@ -6,18 +6,24 @@ import { mergeText } from "./merge.ts";
 import type { SyncedNote, WikiState } from "./sync-state.ts";
 import { readNote, type Vault } from "./vault.ts";
 
+/** A file's local text, moved to a copy. */
+interface Copy {
+	readonly path: string;
+	readonly copy: string;
+}
+
 export interface PullReport {
 	readonly written: readonly string[];
 	/** Edited here and took the remote changes too, so they still need a push. */
 	readonly merged: readonly string[];
 	/** Copies of local edits that overlapped a remote change. */
-	readonly conflictCopies: readonly string[];
+	readonly conflictCopies: readonly Copy[];
 	/** Copies of files found at a note's name with no sync state to merge from. */
-	readonly recoveredCopies: readonly string[];
+	readonly recoveredCopies: readonly Copy[];
 	/** Files of notes deleted on lichen.wiki, removed here. */
 	readonly deleted: readonly string[];
 	/** Copies of local edits to notes deleted on lichen.wiki, their files removed. */
-	readonly deletedCopies: readonly string[];
+	readonly deletedCopies: readonly Copy[];
 	/** Synced notes the wiki no longer lists, their files left as they are. */
 	readonly gone: readonly string[];
 }
@@ -28,17 +34,20 @@ export async function pullWiki(
 	wiki: ResourceUri,
 	folder: string,
 	known: WikiState,
+	/** Told of each note read, by how many were so far. */
+	onRead?: (count: number) => void,
 ): Promise<{ state: WikiState; report: PullReport }> {
 	const state: Record<string, SyncedNote> = { ...known };
 	const report = {
 		written: [] as string[],
 		merged: [] as string[],
-		conflictCopies: [] as string[],
-		recoveredCopies: [] as string[],
+		conflictCopies: [] as Copy[],
+		recoveredCopies: [] as Copy[],
 		deleted: [] as string[],
-		deletedCopies: [] as string[],
+		deletedCopies: [] as Copy[],
 	};
 	const listed = new Set<string>();
+	let read = 0;
 	const used = usedStems(Object.values(known).map((note) => note.path));
 
 	for await (const view of listNotes(appview, wiki)) {
@@ -52,6 +61,7 @@ export async function pullWiki(
 		if (synced?.head === view.latestRevisionUri) continue;
 
 		const note = await getNote(appview, view.uri);
+		onRead?.(++read);
 		if (note === null) continue;
 
 		const path = synced ? synced.path : claimPath(folder, note, used);
@@ -99,7 +109,7 @@ async function removeDeleted(
 	vault: Vault,
 	folder: string,
 	synced: SyncedNote,
-	report: { deleted: string[]; deletedCopies: string[] },
+	report: { deleted: string[]; deletedCopies: Copy[] },
 ): Promise<void> {
 	const local = await readNote(vault, synced.path);
 	if (local === null) return;
@@ -118,12 +128,12 @@ async function writeConflictCopy(
 	folder: string,
 	path: string,
 	content: string,
-): Promise<string> {
+): Promise<Copy> {
 	for (let n = 1; ; n++) {
 		const copy = conflictCopyPath(folder, path, n);
 		if ((await vault.read(copy)) === null) {
 			await vault.write(copy, content);
-			return copy;
+			return { path, copy };
 		}
 	}
 }

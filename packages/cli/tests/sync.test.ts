@@ -1,5 +1,13 @@
 import { expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import {
+	mkdir,
+	mkdtemp,
+	readdir,
+	readFile,
+	rename,
+	rm,
+	writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -7,6 +15,7 @@ import {
 	fakeNote,
 	fakePds,
 	OWNER,
+	revisionUri,
 	SPACE_WIKI,
 	WIKI,
 } from "../../sync/tests/fakes.ts";
@@ -56,7 +65,7 @@ test("links a folder to the wiki it names, bringing in its notes", async () => {
 	expect(await file("b.md")).toBe("b body");
 	expect(JSON.parse(await file(".lichen/state.json")).wiki).toBe(WIKI);
 	expect(stdout).toContain("↓ a.md");
-	expect(stdout).toContain(`${WIKI_REF} and this folder match`);
+	expect(stdout).toContain(`✓ 2 in · ${WIKI_REF}\n`);
 });
 
 test("publishes edits and new files, hidden ones aside, with the message given, then matches", async () => {
@@ -90,7 +99,9 @@ test("lists what it publishes and asks a person for the message", async () => {
 
 	expect(stderr).toContain("~ a.md");
 	expect(stderr).toContain("+ new.md");
-	expect(asked).toEqual(["Describe your changes (Enter to skip)"]);
+	expect(asked).toEqual([
+		"Edit summary, what you changed and why (Enter for none, Ctrl-C to cancel)",
+	]);
 	expect(revisions().map((r) => r.record.message)).toEqual([
 		"Planting notes",
 		"Planting notes",
@@ -113,7 +124,7 @@ test("refuses a message lichen.wiki would drop, publishing nothing", async () =>
 
 	const { code, stderr } = await sync(["-m", "x".repeat(1025)]);
 
-	expect(code).toBe(1);
+	expect(code).toBe(2);
 	expect(stderr).toContain("Edit summary is too long");
 	expect(revisions()).toEqual([]);
 });
@@ -121,7 +132,7 @@ test("refuses a message lichen.wiki would drop, publishing nothing", async () =>
 test("keeps edits it cannot publish, and says why, exiting 1", async () => {
 	for (const [setup, reason] of [
 		[{ signedIn: false }, "lichen login"],
-		[{ editor: false }, "You cannot edit"],
+		[{ editor: false }, "you can't edit"],
 	] as const) {
 		const { folder, sync, revisions, file } = await setUp(setup);
 		await sync([WIKI_REF]);
@@ -145,8 +156,8 @@ test("removes a note deleted on lichen.wiki, and keeps an edit to one as a copy"
 	const { code, stdout } = await sync([]);
 
 	expect(code).toBe(1);
-	expect(stdout).toContain("↓ a.md (deleted on lichen.wiki)");
-	expect(stdout).toContain("your version is in: Lichen conflicts/b.md");
+	expect(stdout).toContain("✗ a.md (deleted on Lichen)");
+	expect(stdout).toContain("Your version is in Lichen conflicts/b.md");
 	expect(file("a.md")).rejects.toThrow();
 	expect(file("b.md")).rejects.toThrow();
 	expect(await file("Lichen conflicts/b.md")).toBe("b body, edited");
@@ -168,8 +179,8 @@ test("finds the linked folder from a subfolder, and keeps it to its wiki", async
 
 	expect((await sync([], { cwd: sub })).code).toBe(0);
 	const other = await sync([`@${OWNER}/elsewhere`], { cwd: sub });
-	expect(other.code).toBe(1);
-	expect(other.stderr).toContain(`${folder} already syncs with ${WIKI}`);
+	expect(other.code).toBe(2);
+	expect(other.stderr).toContain(`already syncs with ${WIKI_REF}`);
 });
 
 test("asks a person which wiki an unlinked folder syncs with, offering theirs", async () => {
@@ -187,12 +198,197 @@ test("links no folder unasked", async () => {
 	const { sync, folder } = await setUp();
 
 	const unnamed = await sync([]);
-	expect(unnamed.code).toBe(1);
-	expect(unnamed.stderr).toContain("lichen sync @owner/slug");
+	expect(unnamed.code).toBe(2);
+	expect(unnamed.stderr).toContain("lichen sync @owner/wiki");
 
 	const fromRoot = await sync([WIKI_REF], { cwd: "/" });
-	expect(fromRoot.code).toBe(1);
+	expect(fromRoot.code).toBe(2);
 	expect(fromRoot.stderr).toContain("not in /");
 
 	expect(readFile(join(folder, ".lichen/state.json"))).rejects.toThrow();
+});
+
+test("exits 1 while a synced file is missing, naming it", async () => {
+	const { folder, sync } = await setUp();
+	await sync([WIKI_REF]);
+	await rm(join(folder, "a.md"));
+
+	const { code, stdout } = await sync([]);
+
+	expect(code).toBe(1);
+	expect(stdout).toContain(
+		`! Deleted locally, still on Lichen: a.md\n  Delete on Lichen too: https://lichen.wiki/${WIKI_REF}/a\n`,
+	);
+	expect(stdout).toContain("! 1 needs attention");
+});
+
+test("a dry run shows both ways, changing neither the folder nor the wiki", async () => {
+	const { folder, sync, file, revisions, notes } = await setUp();
+	await sync([WIKI_REF]);
+	const state = await file(".lichen/state.json");
+	Object.assign(notes[0] ?? {}, {
+		content: "a body, remote",
+		head: revisionUri("a-2"),
+	});
+	await writeFile(join(folder, "b.md"), "b body, edited");
+	await writeFile(join(folder, "new.md"), "hello");
+
+	const { code, stdout } = await sync(["-n"], { answers: [] });
+
+	expect(code).toBe(1);
+	expect(stdout).toBe(
+		"↓ a.md\n~ b.md\n+ new.md\nWould sync 1 note from Lichen and 2 notes to Lichen, nothing was changed\n",
+	);
+	expect(await file("a.md")).toBe("a body");
+	expect(await file(".lichen/state.json")).toBe(state);
+	expect(revisions()).toEqual([]);
+});
+
+test("a dry run in an unlinked folder leaves it empty and unlinked", async () => {
+	const { folder, sync } = await setUp({ signedIn: false });
+
+	expect((await sync([WIKI_REF, "--dry-run"])).code).toBe(1);
+	expect(await readdir(folder)).toEqual([]);
+});
+
+test("a dry run merges before it plans, as a sync does", async () => {
+	const { folder, sync, file, notes } = await setUp();
+	Object.assign(notes[0] ?? {}, { content: "one\n\ntwo\n\nthree\n" });
+	await sync([WIKI_REF]);
+	await writeFile(join(folder, "a.md"), "one\n\ntwo\n\nthree, here\n");
+	Object.assign(notes[0] ?? {}, {
+		content: "one, there\n\ntwo\n\nthree\n",
+		head: revisionUri("a-2"),
+	});
+
+	const { stdout } = await sync(["-n"]);
+
+	expect(stdout).toContain("↓ a.md (merged with your edits)");
+	expect(stdout).toContain("~ a.md");
+	expect(await file("a.md")).toBe("one\n\ntwo\n\nthree, here\n");
+});
+
+test("a dry run names a title the wiki already holds, even a deleted note's", async () => {
+	const { folder, sync, notes } = await setUp();
+	await sync([WIKI_REF]);
+	notes.push(fakeNote("gone", { deleted: true }));
+	await writeFile(join(folder, "Gone.md"), "again");
+
+	const { stdout } = await sync(["-n"]);
+
+	expect(stdout).not.toContain("+ Gone.md");
+	expect(stdout).toContain("already has this title: Gone.md");
+	expect(stdout).toContain("1 needs attention, nothing was changed");
+});
+
+test("a dry run shows a rename, and exits 0 once nothing is left to do", async () => {
+	const { folder, sync } = await setUp();
+	await sync([WIKI_REF]);
+	expect((await sync(["-n"])).code).toBe(0);
+	await rename(join(folder, "a.md"), join(folder, "c.md"));
+
+	const { code, stdout } = await sync(["-n"]);
+
+	expect(code).toBe(1);
+	expect(stdout).toContain("→ a.md → c.md");
+});
+
+test("under --json, says why edits stay unpublished, and which", async () => {
+	const { folder, sync } = await setUp({ signedIn: false });
+	await sync([WIKI_REF]);
+	await writeFile(join(folder, "a.md"), "a body, edited");
+
+	const { code, stdout } = await sync(["--json"]);
+
+	expect(code).toBe(1);
+	expect(JSON.parse(stdout)).toMatchObject({
+		dryRun: false,
+		matches: false,
+		blocked: { code: "not-logged-in", paths: ["a.md"] },
+	});
+});
+
+test("names a wiki lichen.wiki does not show, offering a sign-in only when signed out", async () => {
+	for (const signedIn of [true, false]) {
+		const { sync } = await setUp({ signedIn });
+
+		const { code, stdout } = await sync([`@${OWNER}/elsewhere`, "--json"]);
+
+		expect(code).toBe(2);
+		const { error } = JSON.parse(stdout);
+		expect(error.code).toBe("wiki-not-found");
+		expect(error.message.includes("lichen login")).toBe(!signedIn);
+	}
+});
+
+test("says where each version of a conflicting note is", async () => {
+	const { folder, sync, file, notes } = await setUp();
+	await sync([WIKI_REF]);
+	await writeFile(join(folder, "a.md"), "mine");
+	Object.assign(notes[0] ?? {}, {
+		content: "theirs",
+		head: revisionUri("a-2"),
+	});
+
+	const { code, stdout } = await sync([]);
+
+	expect(code).toBe(1);
+	expect(stdout).toContain(
+		"! Local and Lichen versions conflict: a.md\n  a.md now has Lichen's version, yours is in Lichen conflicts/a.md\n",
+	);
+	expect(await file("a.md")).toBe("theirs");
+});
+
+test("holds back a new file that may be a missing one renamed", async () => {
+	const { folder, sync } = await setUp();
+	await sync([WIKI_REF]);
+	await rm(join(folder, "a.md"));
+	await writeFile(join(folder, "c.md"), "a body, edited");
+
+	const { stdout } = await sync([]);
+
+	expect(stdout).toContain(
+		"! Not synced, c.md may be a.md renamed\n  If it is, name it a.md again\n",
+	);
+});
+
+test("takes a message's loose words for missing quotes", async () => {
+	const { sync, revisions } = await setUp();
+
+	const { code, stderr } = await sync(["-m", "Plant", "the", "notes"]);
+
+	expect(code).toBe(2);
+	expect(stderr).toBe(
+		'✗ The message needs quotes: lichen sync -m "Plant the notes"\n',
+	);
+	expect(revisions()).toEqual([]);
+});
+
+test("refuses a wrong argument before touching the folder", async () => {
+	const { folder, sync } = await setUp();
+	for (const [args, reason] of [
+		[[""], '"" is not a wiki'],
+		[["@a.test"], "see their wikis: lichen list @a.test"],
+		[[WIKI_REF, "-m", "x".repeat(1025)], "Edit summary is too long"],
+		[[WIKI_REF, "-n", "-m", "x".repeat(1025)], "Edit summary is too long"],
+		[[WIKI_REF, "-m", "a", "-m", "b"], "--message is given twice"],
+	] as const) {
+		const { code, stderr } = await sync([...args]);
+		expect(code).toBe(2);
+		expect(stderr).toContain(reason);
+	}
+	expect(await readdir(folder)).toEqual([]);
+});
+
+test("asks again for an edit summary that is too long", async () => {
+	const { folder, sync, revisions } = await setUp();
+	await sync([WIKI_REF]);
+	await writeFile(join(folder, "a.md"), "a body, edited");
+
+	const { stderr } = await sync([], {
+		answers: ["x".repeat(1025), "Planting notes"],
+	});
+
+	expect(stderr).toContain("! Edit summary is too long");
+	expect(revisions().map((r) => r.record.message)).toEqual(["Planting notes"]);
 });

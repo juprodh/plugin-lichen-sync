@@ -1,5 +1,6 @@
 {
 	"name": "@lichen-wiki/sync",
+	"version": "0.0.0",
 	"type": "module",
 	"private": true,
 	"license": "MIT",

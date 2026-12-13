@@ -1,7 +1,7 @@
 {
 	"name": "@lichen-wiki/cli",
 	"version": "0.1.0",
-	"description": "Sync a folder of markdown with a Lichen wiki, from a terminal or an agent.",
+	"description": "Sync and explore Lichen wikis from your terminal.",
 	"type": "module",
 	"license": "MIT",
 	"homepage": "https://lichen.wiki",

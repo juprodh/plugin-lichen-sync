@@ -88,7 +88,7 @@ export async function listenForCallback(timeoutMs: number) {
 		() =>
 			params.reject(
 				new Error(
-					`No answer from the browser within ${timeoutMs / 60_000} minutes. Run lichen login again.`,
+					`No answer from the browser after ${timeoutMs / 60_000} minutes, try again`,
 				),
 			),
 		timeoutMs,
