@@ -1,14 +1,21 @@
-import type { Client } from "@atcute/client";
+import { type Client, ok } from "@atcute/client";
+import {
+	type DidDocument,
+	getAtprotoKemVerificationMaterial,
+} from "@atcute/identity";
 import type { Did, ResourceUri } from "@atcute/lexicons/syntax";
-import { formatAtUri } from "@lichen-wiki/client/at-uri";
+import { ownWikiSpace } from "@lichen-wiki/client/at-uri";
 import { checkNewWiki } from "@lichen-wiki/client/check";
 import { COLLECTIONS } from "@lichen-wiki/client/collections";
 import { wikiDescription } from "@lichen-wiki/client/fields";
 import { WikiLichenWiki } from "@lichen-wiki/client/lexicons/index";
 import { getRecordValue } from "@lichen-wiki/client/pds-read";
-import { applyCreates } from "@lichen-wiki/client/pds-write";
+import { applyCreates, createWikiSpace } from "@lichen-wiki/client/pds-write";
 import type { Problem } from "@lichen-wiki/client/problems";
-import { newWikiWrites } from "@lichen-wiki/client/writes";
+import {
+	newWikiWrites,
+	type WikiRecordFields,
+} from "@lichen-wiki/client/writes";
 import { getWiki } from "./appview.ts";
 import { pollUntil, type WaitOptions } from "./wait.ts";
 import type { WikiChoice } from "./wiki-search.ts";
@@ -19,6 +26,8 @@ export interface NewWikiFields {
 	readonly slug: string;
 	readonly language: string;
 	readonly description?: string;
+	/** In a space only its members read; public otherwise. */
+	readonly isPrivate?: boolean;
 }
 
 export interface WikiOwner {
@@ -31,9 +40,20 @@ export type NewWikiOutcome =
 	/** `seen` is false when lichen.wiki had not taken the wiki in when the wait ended. */
 	| { readonly wiki: WikiChoice; readonly seen: boolean };
 
+/** Whether the account's PDS serves spaces: it says so by publishing a KEM key in the account's DID document. */
+export async function servesPrivateWikis(
+	pds: Client,
+	did: Did,
+): Promise<boolean> {
+	const { didDoc } = await ok(
+		pds.get("com.atproto.repo.describeRepo", { params: { repo: did } }),
+	);
+	return getAtprotoKemVerificationMaterial(didDoc as DidDocument) !== undefined;
+}
+
 /**
- * Publishes a public wiki and its owner's grant in one commit, as lichen.wiki's
- * own form does, then waits until lichen.wiki lets the owner write to it.
+ * Writes a public wiki with its owner's grant, or a private one in a space of its own, as lichen.wiki
+ * does, then waits until lichen.wiki lets the owner write to it.
  */
 export async function createWiki(
 	appview: Client,
@@ -49,20 +69,24 @@ export async function createWiki(
 		return { problem: { code: "wikiSlugExists", slug } };
 	}
 
-	const description = wikiDescription(fields.description ?? "");
-	const writes = newWikiWrites(owner.did, slug, {
+	const record: WikiRecordFields = {
 		name: fields.name,
-		visibility: "public",
+		visibility: fields.isPrivate ? "private" : "public",
 		language: fields.language,
-		description,
+		description: wikiDescription(fields.description ?? ""),
 		createdAt: new Date().toISOString(),
-	});
-	await applyCreates(pds, [writes.wiki, writes.grant]);
+	};
+	const space = fields.isPrivate ? ownWikiSpace(owner.did, slug) : undefined;
+	if (space && !(await createWikiSpace(pds, space))) {
+		return { problem: { code: "wikiSlugExists", slug } };
+	}
+	const { wiki, grant } = newWikiWrites(owner.did, slug, record, space);
+	await applyCreates(pds, grant ? [wiki, grant] : [wiki]);
 
-	const viewer = await waitForWiki(appview, writes.wiki.uri, owner.did, wait);
+	const viewer = await waitForWiki(appview, wiki.uri, owner.did, wait);
 	return {
 		wiki: {
-			uri: writes.wiki.uri,
+			uri: wiki.uri,
 			ownerDid: owner.did,
 			ownerHandle: owner.handle,
 			slug,
@@ -74,7 +98,7 @@ export async function createWiki(
 	};
 }
 
-// The owner's repo is the authority on its rkeys; lichen.wiki may still hold a wiki whose record went.
+// The owner's repo holds no private wiki, and lichen.wiki may still hold one whose record went.
 async function isWikiSlugTaken(
 	appview: Client,
 	pds: Client,
@@ -84,7 +108,7 @@ async function isWikiSlugTaken(
 	const target = { repo: did, collection: COLLECTIONS.wiki, rkey: slug };
 	const [record, view] = await Promise.all([
 		getRecordValue(pds, target, WikiLichenWiki.mainSchema),
-		getWiki(appview, formatAtUri(did, COLLECTIONS.wiki, slug)),
+		getWiki(appview, { did, slug }),
 	]);
 	return record !== null || view !== null;
 }

@@ -6,7 +6,12 @@ import {
 } from "@lichen-wiki/client/check";
 import { isWithinFieldLimit, TEXT_FIELDS } from "@lichen-wiki/client/fields";
 import { describeProblem, type Problem } from "@lichen-wiki/client/problems";
-import { createWiki, type NewWikiFields } from "@lichen-wiki/sync/new-wiki";
+import { LICHEN_ORIGIN } from "@lichen-wiki/sync/appview";
+import {
+	createWiki,
+	type NewWikiFields,
+	servesPrivateWikis,
+} from "@lichen-wiki/sync/new-wiki";
 import { parseWikiRef } from "@lichen-wiki/sync/wiki-search";
 import { accountHandle, requireAccount } from "../account.ts";
 import type { Ask } from "../ask.ts";
@@ -25,10 +30,14 @@ import { wikiLink, wikiRef } from "../wiki-label.ts";
 export const newWiki: Command = {
 	args: "[name]",
 	maxArgs: Number.POSITIVE_INFINITY,
-	summary: "Create a public wiki",
-	details: `Create a public wiki, empty: sync then fills it from a folder. In a terminal it
-asks for what you leave out.`,
+	summary: "Create a wiki",
+	details: `Create a wiki, empty: sync then fills it from a folder. Anyone can read it, unless
+it is --private. In a terminal it asks for what you leave out.`,
 	options: {
+		private: {
+			type: "boolean",
+			about: "Only its members can read it",
+		},
 		address: {
 			type: "string",
 			value: "<address>",
@@ -49,12 +58,21 @@ asks for what you leave out.`,
 	examples: [
 		["new Garden notes", "Create it, asking for the rest"],
 		["new Jardin --language fr --no-input", "Create it, asking nothing"],
+		["new Diary --private", "Create it for its members alone"],
 	],
 	async run({ out, ask, env, appview, pds, self }, { values, positionals }) {
 		const account = await requireAccount({ env, self });
 		const client = await pds(account);
 		const handle = await accountHandle(client, account.did);
 		const owner = handle ?? account.did;
+		const isPrivate = values["private"] === true;
+		// Asked before any question, since no answer would change it.
+		if (isPrivate && !(await servesPrivateWikis(client, account.did))) {
+			throw new CliError(
+				"failed",
+				"Your account's server doesn't support private wikis yet",
+			);
+		}
 		const given = {
 			name:
 				positionals.length > 0 ? wikiName(positionals.join(" ")) : undefined,
@@ -62,7 +80,13 @@ asks for what you leave out.`,
 			description: readOption(values["description"], shortDescription),
 			language: readOption(values["language"], knownLanguage),
 		};
-		if (ask) out.note("Creating a public wiki, anyone can read it");
+		if (ask) {
+			out.note(
+				isPrivate
+					? "Creating a private wiki, only its members can read it"
+					: "Creating a public wiki, anyone can read it (--private: only its members)",
+			);
+		}
 		const fields = ask
 			? await askMissing(ask, out, given, owner)
 			: {
@@ -77,7 +101,7 @@ asks for what you leave out.`,
 			appview,
 			client,
 			{ did: account.did, handle },
-			fields,
+			{ ...fields, isPrivate },
 			{ sleep },
 		);
 		if ("problem" in outcome) {
@@ -92,11 +116,17 @@ asks for what you leave out.`,
 			paint("dim", `Fill it from a folder: ${self} sync ${wikiRef(wiki)}`),
 		);
 		if (!seen) {
-			out.note(
-				`${paint("yellow", "!")} Lichen doesn't show it yet, if the first sync fails, run it again in a minute`,
-			);
+			// Lichen reads a private wiki through a session of its owner's, which only its own login gives it.
+			const next = isPrivate
+				? `log in on ${LICHEN_ORIGIN}, then sync`
+				: "if the first sync fails, run it again in a minute";
+			out.note(`${paint("yellow", "!")} Lichen doesn't show it yet, ${next}`);
 		}
-		out.data({ wiki, seen });
+		out.data({
+			wiki,
+			visibility: isPrivate ? "private" : "public",
+			seen,
+		});
 		return 0;
 	},
 };

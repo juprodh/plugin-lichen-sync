@@ -7,7 +7,7 @@
       "dependencies": {
         "@atcute/client": "^6.0.0",
         "@atcute/lexicons": "^3.0.0",
-        "@lichen-wiki/client": "^0.6.0",
+        "@lichen-wiki/client": "^0.7.0",
         "@lichen-wiki/sync": "workspace:*",
       },
       "devDependencies": {
@@ -31,7 +31,7 @@
         "@atcute/client": "^6.0.0",
         "@atcute/lexicons": "^3.0.0",
         "@atcute/oauth-node-client": "^3.0.0",
-        "@lichen-wiki/client": "^0.6.0",
+        "@lichen-wiki/client": "^0.7.0",
         "@lichen-wiki/sync": "workspace:*",
         "@types/node": "^22",
       },
@@ -41,11 +41,12 @@
       "version": "0.0.0",
       "dependencies": {
         "@atcute/client": "^6.0.0",
+        "@atcute/identity": "^3.0.0",
         "@atcute/identity-resolver": "^3.0.0",
         "@atcute/lexicons": "^3.0.0",
         "@atcute/oauth-node-client": "^3.0.0",
         "@atcute/tid": "^1.1.4",
-        "@lichen-wiki/client": "^0.6.0",
+        "@lichen-wiki/client": "^0.7.0",
         "diff-match-patch": "^1.0.5",
       },
       "devDependencies": {
@@ -161,7 +162,7 @@
 
     "@lichen-wiki/cli": ["@lichen-wiki/cli@workspace:packages/cli"],
 
-    "@lichen-wiki/client": ["@lichen-wiki/client@0.6.0", "", { "dependencies": { "@atcute/client": "^6.0.0", "@atcute/lexicon-community": "^3.0.0", "@atcute/lexicons": "^3.0.0", "@atcute/tid": "^1.1.4", "@sindresorhus/slugify": "^4.0.1", "diff-match-patch": "^1.0.5" } }, "sha512-0Z1j1lHBUmuEHSGLOxlrw0mlvcXbqo1O5oImuDIAnnSNBLB5d4RMelu4DRVoh1ODQnrjkJ10kpGq2Fl1pgbyvA=="],
+    "@lichen-wiki/client": ["@lichen-wiki/client@0.7.0", "", { "dependencies": { "@atcute/client": "^6.0.0", "@atcute/lexicon-community": "^3.0.0", "@atcute/lexicons": "^3.0.0", "@atcute/tid": "^1.1.4", "@sindresorhus/slugify": "^4.0.1", "diff-match-patch": "^1.0.5" } }, "sha512-F7axl+rnRMCk5bBRGbcnamISoo6Ua4ccbdgSWql4GTR0pEHHOImZ0nZctqaIaOYLkA6ofwH64spVhtaIP+It/Q=="],
 
     "@lichen-wiki/sync": ["@lichen-wiki/sync@workspace:packages/sync"],
 

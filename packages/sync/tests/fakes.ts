@@ -160,7 +160,19 @@ export function fakeWikiAppview(
 	const client = new Client({
 		handler: async (pathname) => {
 			const params = new URL(pathname, "https://appview.test").searchParams;
-			const uri = params.get("uri") ?? "";
+			const slug = params.get("slug");
+			const named = slug
+				? [
+						`at://${OWNER}/wiki.lichen.wiki/${slug}`,
+						`at:space/${OWNER}/wiki.lichen.space/${slug}/${OWNER}/wiki.lichen.wiki/self`,
+					]
+				: [params.get("uri") ?? ""];
+			const uri =
+				named.find(
+					(at) => known.includes(at) || pds.records.some((r) => r.uri === at),
+				) ??
+				named[0] ??
+				"";
 			const viewer = params.get("viewer");
 			if (!uri.includes("/wiki.lichen.wiki/")) {
 				return json({ error: "InvalidRequest" }, 400);
@@ -171,6 +183,7 @@ export function fakeWikiAppview(
 			if (!ingested && !known.includes(uri)) {
 				return json({ error: "NotFound" }, 400);
 			}
+			const isPrivate = uri.startsWith("at:space/");
 			const grant = pds.records.find(
 				(r) =>
 					r.collection === "wiki.lichen.membership" && r.record.wikiRef === uri,
@@ -189,8 +202,10 @@ export function fakeWikiAppview(
 					? {
 							viewer: {
 								did: viewer,
-								canWrite: grant?.record.memberDid === viewer,
-								role: grant?.record.role,
+								canWrite: isPrivate
+									? viewer === OWNER
+									: grant?.record.memberDid === viewer,
+								role: isPrivate ? "owner" : grant?.record.role,
 							},
 						}
 					: {}),
@@ -217,10 +232,14 @@ interface PdsRecord {
 
 /**
  * Takes putRecord and applyWrites creates, into a repo or a space, refusing a record its lexicon refuses, and serves getRecord.
- * With `ingest`, records change `notes` as the appview's ingest would.
+ * With `ingest`, records change `notes` as the appview's ingest would. With `servesSpaces`, it opens spaces.
  */
-export function fakePds(notes: FakeNote[], { ingest = true } = {}) {
+export function fakePds(
+	notes: FakeNote[],
+	{ ingest = true, servesSpaces = true } = {},
+) {
 	const records: PdsRecord[] = [];
+	const opened = new Map<string, unknown>();
 
 	const ingestRevision = ({ uri, record }: PdsRecord, batch: PdsRecord[]) => {
 		const note = notes.find((n) => n.uri === record.noteRef);
@@ -289,7 +308,35 @@ export function fakePds(notes: FakeNote[], { ingest = true } = {}) {
 					? json({ uri, value: found.record })
 					: json({ error: "RecordNotFound" }, 400);
 			}
+			if (pathname.startsWith("/xrpc/com.atproto.repo.describeRepo")) {
+				const keys = ["atproto", ...(servesSpaces ? ["atproto_kem"] : [])];
+				return json({
+					handle: "owner.test",
+					did: OWNER,
+					didDoc: {
+						id: OWNER,
+						verificationMethod: keys.map((key) => ({
+							id: `${OWNER}#${key}`,
+							type: "Multikey",
+							controller: OWNER,
+							publicKeyMultibase: "zFake",
+						})),
+					},
+					collections: [],
+					handleIsCorrect: false,
+				});
+			}
 			const input = JSON.parse(String(init.body));
+			if (
+				servesSpaces &&
+				pathname.startsWith("/xrpc/com.atproto.space.createSpace")
+			) {
+				const space = `at:space/${OWNER}/${input.spaceType}/${input.skey}`;
+				if (opened.has(space))
+					return json({ error: "SpaceAlreadyExists" }, 400);
+				opened.set(space, input.policy);
+				return json({ uri: space });
+			}
 			const repo = pathname.startsWith("/xrpc/com.atproto.space.")
 				? `${input.space}/${input.repo}`
 				: `at://${input.repo}`;
@@ -322,7 +369,7 @@ export function fakePds(notes: FakeNote[], { ingest = true } = {}) {
 			return json({ error: "MethodNotImplemented" }, 501);
 		},
 	});
-	return { client, records };
+	return { client, records, opened };
 }
 
 export function memoryVault(files: Record<string, string> = {}) {

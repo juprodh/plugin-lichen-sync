@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createWiki } from "../src/new-wiki.ts";
+import { createWiki, servesPrivateWikis } from "../src/new-wiki.ts";
 import { fakePds, fakeWikiAppview, OWNER } from "./fakes.ts";
 
 const owner = { did: OWNER, handle: "owner.test" } as const;
@@ -142,3 +142,81 @@ test("returns the wiki unseen when lichen.wiki has not taken it in by the end of
 	expect("seen" in outcome && outcome.seen).toBe(false);
 	expect(pds.records).toHaveLength(2);
 });
+
+test("writes a private wiki in a space of its own, and nothing in the public repo", async () => {
+	const pds = fakePds([]);
+
+	const outcome = await createWiki(
+		fakeWikiAppview(pds).client,
+		pds.client,
+		owner,
+		{ name: "Diary", slug: "", language: "en", isPrivate: true },
+		noWait,
+	);
+
+	const space = `at:space/${OWNER}/wiki.lichen.space/diary`;
+	expect(outcome).toMatchObject({
+		wiki: { slug: "diary", role: "owner" },
+		seen: true,
+	});
+	expect(pds.records.map((r) => r.uri)).toEqual([
+		`${space}/${OWNER}/wiki.lichen.wiki/self`,
+	]);
+	expect(pds.records[0]?.record.visibility).toBe("private");
+	expect([...pds.opened]).toEqual([
+		[space, { $type: "com.atproto.memberspace.policy", publishMembers: true }],
+	]);
+});
+
+test.each([
+	[true, false],
+	[false, true],
+])(
+	"refuses an address the owner's other kind of wiki holds (private first: %p)",
+	async (first, second) => {
+		const pds = fakePds([]);
+		const appview = fakeWikiAppview(pds);
+		const create = (isPrivate: boolean) =>
+			createWiki(
+				appview.client,
+				pds.client,
+				owner,
+				{ name: "Garden", slug: "", language: "en", isPrivate },
+				noWait,
+			);
+		await create(first);
+		const written = pds.records.length;
+
+		expect(await create(second)).toEqual({
+			problem: { code: "wikiSlugExists", slug: "garden" },
+		});
+		expect(pds.records).toHaveLength(written);
+	},
+);
+
+test("reads a space a failed creation left empty as a taken address", async () => {
+	const pds = fakePds([]);
+	pds.opened.set(`at:space/${OWNER}/wiki.lichen.space/garden`, null);
+
+	const outcome = await createWiki(
+		fakeWikiAppview(pds).client,
+		pds.client,
+		owner,
+		{ name: "Garden", slug: "", language: "en", isPrivate: true },
+		noWait,
+	);
+
+	expect(outcome).toEqual({
+		problem: { code: "wikiSlugExists", slug: "garden" },
+	});
+	expect(pds.records).toEqual([]);
+});
+
+test.each([true, false])(
+	"tells whether the account's server serves private wikis: %p",
+	async (servesSpaces) => {
+		const pds = fakePds([], { servesSpaces });
+
+		expect(await servesPrivateWikis(pds.client, OWNER)).toBe(servesSpaces);
+	},
+);

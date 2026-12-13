@@ -19,7 +19,7 @@ lichen sync -m "Planting notes"       # sync, with an edit summary
 | `lichen login [handle]` | Logs in with your atmosphere account, such as Bluesky. Over SSH, paste the address your browser ends on in the terminal. |
 | `lichen logout` | Logs out, ending the session on your account's server too. |
 | `lichen list [@owner \| --bookmarks \| --all [words]]` | Lists your wikis, an owner's, the ones you bookmarked, or every wiki you can read (newest first, or matching words). |
-| `lichen new [name]` | Creates a public wiki, empty. `--address`, `--description` and `--language` set the rest; in a terminal it asks. |
+| `lichen new [name]` | Creates a wiki, empty. Anyone can read it, or only its members with `--private`, which needs an account whose server supports private wikis. `--address`, `--description` and `--language` set the rest; in a terminal it asks. |
 | `lichen sync [<wiki>] [-m message] [-n]` | Syncs both ways: Lichen's changes into the folder, then yours to Lichen. The first sync in a folder links it to `<wiki>`: `@owner/wiki` or its lichen.wiki link. `-n` (`--dry-run`) shows what a sync would do, changing nothing; `-m` is the edit summary. |
 | `lichen restore [file]` | Brings back files you deleted from the folder, as they were at the last sync. It never touches a file you still have. |
 

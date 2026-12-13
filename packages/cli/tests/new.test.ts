@@ -3,15 +3,23 @@ import { fakePds, fakeWikiAppview, OWNER } from "../../sync/tests/fakes.ts";
 import { languageCode } from "../src/language.ts";
 import { lichen, signedInAs } from "./terminal.ts";
 
-async function newWiki(args: string[], answers?: string[]) {
-	const pds = fakePds([]);
+async function newWiki(
+	args: string[],
+	answers?: string[],
+	options?: Parameters<typeof fakePds>[1],
+) {
+	const pds = fakePds([], options);
 	const result = await lichen(["new", ...args], {
 		env: await signedInAs(OWNER),
 		appview: fakeWikiAppview(pds).client,
 		pds: async () => pds.client,
 		...(answers ? { answers } : {}),
 	});
-	return { ...result, wiki: pds.records[0]?.record };
+	return {
+		...result,
+		wiki: pds.records[0]?.record,
+		uri: pds.records[0]?.uri,
+	};
 }
 
 test("creates the wiki from options alone, and says how to fill it", async () => {
@@ -70,7 +78,7 @@ test("says why lichen.wiki would refuse the wiki, exiting 2", async () => {
 	]);
 
 	expect(code).toBe(2);
-	expect(stderr).toContain("That name can't be turned into a URL");
+	expect(stderr).toContain("That name can't be turned into an address");
 	expect(wiki).toBeUndefined();
 });
 
@@ -81,7 +89,7 @@ test("says the wiki is public, then asks again for an answer it cannot take", as
 	);
 
 	expect(code).toBe(0);
-	expect(stderr).toStartWith("Creating a public wiki, anyone can read it\n");
+	expect(stderr).toStartWith("Creating a public wiki, anyone can read it");
 	expect(stderr).toContain('! "frnch" is not a language, did you mean French?');
 	expect(asked).toEqual([
 		"Name",
@@ -93,6 +101,37 @@ test("says the wiki is public, then asks again for an answer it cannot take", as
 		"Description, one or two sentences (Enter to skip)",
 	]);
 	expect(wiki).toMatchObject({ name: "Garden notes", language: "fr" });
+});
+
+test("creates a private wiki in a space", async () => {
+	const { code, stdout, uri, wiki } = await newWiki([
+		"Diary",
+		"--private",
+		"--json",
+	]);
+
+	expect(code).toBe(0);
+	expect(uri).toStartWith(`at:space/${OWNER}/wiki.lichen.space/diary/`);
+	expect(wiki).toMatchObject({ name: "Diary", visibility: "private" });
+	expect(JSON.parse(stdout)).toMatchObject({
+		visibility: "private",
+		seen: true,
+	});
+});
+
+test("refuses a private wiki the account's server cannot keep private, asking and writing nothing", async () => {
+	const { code, asked, stderr, wiki } = await newWiki(
+		["--private"],
+		["Diary"],
+		{
+			servesSpaces: false,
+		},
+	);
+
+	expect(code).toBe(2);
+	expect(stderr).toContain("doesn't support private wikis yet");
+	expect(asked).toEqual([]);
+	expect(wiki).toBeUndefined();
 });
 
 test("stops asking when no answer comes", async () => {
