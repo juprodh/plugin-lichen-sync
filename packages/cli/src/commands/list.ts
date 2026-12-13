@@ -66,7 +66,12 @@ export const list: Command = {
 						)
 					: await yourWikis(
 							context.appview,
-							(await requireAccount(context)).did,
+							(
+								await requireAccount(
+									context,
+									`, or list public wikis: ${context.self} list --all`,
+								)
+							).did,
 						);
 
 		const width = Math.max(0, ...wikis.map((wiki) => wikiRef(wiki).length));

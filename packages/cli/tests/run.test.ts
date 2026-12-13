@@ -75,7 +75,8 @@ test("under --json, gives an error as the one document on stdout, and in words o
 	});
 
 	expect(code).toBe(2);
-	const message = "Not logged in, run: lichen login";
+	const message =
+		"Not logged in, run: lichen login, or list public wikis: lichen list --all";
 	expect(JSON.parse(stdout)).toEqual({
 		error: { code: "not-logged-in", message },
 	});

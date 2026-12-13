@@ -57,6 +57,7 @@ test("lists your own wikis only once signed in", async () => {
 	expect(code).toBe(2);
 	expect(stdout).toBe("");
 	expect(stderr).toContain("lichen login");
+	expect(stderr).toContain("lichen list --all");
 });
 
 test("refuses options that exclude each other, and an empty owner", async () => {

@@ -31,13 +31,17 @@ export async function savedAccount(env: Env): Promise<Account | null> {
 	return file && did ? { did, dir, file } : null;
 }
 
-export async function requireAccount({
-	env,
-	self,
-}: Pick<Context, "env" | "self">): Promise<Account> {
+/** `instead` ends the refusal with what works logged out. */
+export async function requireAccount(
+	{ env, self }: Pick<Context, "env" | "self">,
+	instead = "",
+): Promise<Account> {
 	const account = await savedAccount(env);
 	if (!account) {
-		throw new CliError("not-logged-in", `Not logged in, run: ${self} login`);
+		throw new CliError(
+			"not-logged-in",
+			`Not logged in, run: ${self} login${instead}`,
+		);
 	}
 	return account;
 }
