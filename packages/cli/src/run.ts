@@ -11,6 +11,7 @@ import { list } from "./commands/list.ts";
 import { login } from "./commands/login.ts";
 import { logout } from "./commands/logout.ts";
 import { newWiki } from "./commands/new.ts";
+import { restore } from "./commands/restore.ts";
 import { sync } from "./commands/sync.ts";
 import { CliError, toCliError } from "./errors.ts";
 import { closest, commandHelp, overview } from "./help.ts";
@@ -41,6 +42,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
 	list,
 	new: newWiki,
 	sync,
+	restore,
 };
 
 const SHARED: Options = {

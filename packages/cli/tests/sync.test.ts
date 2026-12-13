@@ -217,7 +217,7 @@ test("exits 1 while a synced file is missing, naming it", async () => {
 
 	expect(code).toBe(1);
 	expect(stdout).toContain(
-		`! Deleted locally, still on Lichen: a.md\n  Delete on Lichen too: https://lichen.wiki/${WIKI_REF}/a\n`,
+		`! Deleted locally, still on Lichen: a.md\n  Bring it back: lichen restore a.md\n  Delete it on Lichen too: https://lichen.wiki/${WIKI_REF}/a\n`,
 	);
 	expect(stdout).toContain("! 1 needs attention");
 });
@@ -348,7 +348,7 @@ test("holds back a new file that may be a missing one renamed", async () => {
 	const { stdout } = await sync([]);
 
 	expect(stdout).toContain(
-		"! Not synced, c.md may be a.md renamed\n  If it is, name it a.md again\n",
+		"! Not synced, c.md may be a.md renamed\n  If it is, name it a.md again\n  If it's a new note, run: lichen restore a.md\n",
 	);
 });
 
@@ -391,4 +391,15 @@ test("asks again for an edit summary that is too long", async () => {
 
 	expect(stderr).toContain("! Edit summary is too long");
 	expect(revisions().map((r) => r.record.message)).toEqual(["Planting notes"]);
+});
+
+test("quotes a file's name in a command to paste, whatever its title holds", async () => {
+	const { folder, sync, notes } = await setUp();
+	notes.push(fakeNote("x", { title: "It's $(touch pwned)" }));
+	await sync([WIKI_REF]);
+	await rm(join(folder, "It's $(touch pwned).md"));
+
+	const { stdout } = await sync([]);
+
+	expect(stdout).toContain("lichen restore 'It'\\''s $(touch pwned).md'\n");
 });

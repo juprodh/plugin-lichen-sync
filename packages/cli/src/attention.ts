@@ -29,6 +29,7 @@ export function attention(
 		),
 		hints,
 	});
+	const it = pushed.missing.length === 1 ? "it" : "them";
 	const merge = `Copy what you need into the note, delete the copy, then run: ${self} sync`;
 
 	return [
@@ -59,19 +60,34 @@ export function attention(
 		each(
 			pushed.missing,
 			"Deleted locally, still on Lichen",
-			`Delete on Lichen too: ${missingLink}`,
+			`Bring ${it} back: ${restoreCommand(self, pushed.missing)}`,
+			`Delete ${it} on Lichen too: ${missingLink}`,
 		),
-		heldBack(pushed),
+		heldBack(pushed, self),
 	].filter(({ lines }) => lines.length > 0);
 }
 
-function heldBack({ heldBack, missing }: PushReport): Attention {
+function heldBack({ heldBack, missing }: PushReport, self: string): Attention {
 	const [gone] = missing.length === 1 ? missing : [];
 	return {
 		lines: heldBack.map(
 			(path) =>
 				`Not synced, ${path} may be ${gone ?? "one of the deleted files"} renamed`,
 		),
-		hints: [`If it is, name it ${gone ?? "as before"} again`],
+		hints: [
+			`If it is, name it ${gone ?? "as before"} again`,
+			`If it's a new note, run: ${restoreCommand(self, missing)}`,
+		],
 	};
+}
+
+function restoreCommand(self: string, missing: readonly string[]): string {
+	const [only] = missing.length === 1 ? missing : [];
+	if (!only) return `${self} restore`;
+	return `${self} restore ${/^[\w./-]+$/.test(only) ? only : shellQuoted(only)}`;
+}
+
+// A file takes its name from a title anyone on the wiki may write, and the command is there to paste.
+function shellQuoted(path: string): string {
+	return `'${path.replaceAll("'", "'\\''")}'`;
 }

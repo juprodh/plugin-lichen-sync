@@ -21,6 +21,7 @@ lichen sync -m "Planting notes"       # sync, with an edit summary
 | `lichen list [@owner \| --bookmarks \| --all [words]]` | Lists your wikis, an owner's, the ones you bookmarked, or every wiki you can read (newest first, or matching words). |
 | `lichen new [name]` | Creates a public wiki, empty. `--address`, `--description` and `--language` set the rest; in a terminal it asks. |
 | `lichen sync [<wiki>] [-m message] [-n]` | Syncs both ways: Lichen's changes into the folder, then yours to Lichen. The first sync in a folder links it to `<wiki>`: `@owner/wiki` or its lichen.wiki link. `-n` (`--dry-run`) shows what a sync would do, changing nothing; `-m` is the edit summary. |
+| `lichen restore [file]` | Brings back files you deleted from the folder, as they were at the last sync. It never touches a file you still have. |
 
 `lichen <command> --help` lists a command's options, with examples.
 
@@ -28,6 +29,7 @@ Public wikis sync without an account. Private wikis need you logged in to an acc
 
 - Every markdown file in the folder and its subfolders is a note, and a new one becomes a new note. Hidden files and folders, as `.git`, are left out.
 - When the same lines changed locally and on Lichen, the note takes Lichen's version and yours is kept in `Lichen conflicts/`. Fold it in, delete the copy, and sync again.
+- Deleting a file keeps its note on Lichen: delete it there too, or bring the file back with `lichen restore`.
 - A note deleted on Lichen is removed from the folder; Lichen keeps its history. If you had edited it, your version is kept in `Lichen conflicts/`.
 - In a terminal, `sync` lists what it will sync to Lichen and asks for an edit summary; Ctrl-C there leaves Lichen as it is. With no summary, the note's history shows its own label for each change.
 - Lichen limits reads by the minute, so a first sync of a large wiki pauses now and then, says for how long, and goes on.
