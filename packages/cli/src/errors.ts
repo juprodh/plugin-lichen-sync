@@ -1,6 +1,6 @@
 import { ClientResponseError } from "@atcute/client";
 
-/** What went wrong, for a script to act on: part of the CLI's interface, as its README lists them. */
+/** What went wrong, for a script to act on: part of the CLI's interface. */
 export type ErrorCode =
 	| "usage"
 	| "not-logged-in"
