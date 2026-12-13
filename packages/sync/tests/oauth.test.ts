@@ -57,7 +57,7 @@ test("a saved sign-in answers its callback, once", async () => {
 	);
 	const denied = new URLSearchParams({ state: "s", error: "access_denied" });
 	const err = await oauth.callback(denied).catch((e: unknown) => e);
-	expect(signInFailure(err)).toBe("sign-in was cancelled.");
+	expect(signInFailure(err)).toBe("login was cancelled.");
 	expect(signIns.get()).toEqual({});
 });
 
@@ -65,7 +65,7 @@ test("an expired sign-in answers no callback", async () => {
 	const { oauth } = oauthWith({}, { s: signInExpiring(Date.now() - 1) });
 	const params = new URLSearchParams({ state: "s", code: "c" });
 	const err = await oauth.callback(params).catch((e: unknown) => e);
-	expect(signInFailure(err)).toStartWith("that sign-in expired");
+	expect(signInFailure(err)).toStartWith("that login expired");
 });
 
 test("a callback's parameters leave out the obsidian:// action", () => {

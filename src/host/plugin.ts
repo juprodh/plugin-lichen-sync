@@ -103,7 +103,7 @@ export class LichenSyncPlugin extends Plugin {
 		this.data = parsePluginData(saved);
 		if (holdsLoopbackSession(saved)) {
 			await this.save(this.data);
-			new Notice("Lichen Sync: signing in now works on mobile too.");
+			new Notice("Lichen Sync: logging in now works on mobile too.");
 		}
 		this.register(() => this.releaseSignInWaiter());
 		this.registerObsidianProtocolHandler(SYNC_PLUGIN_PROTOCOL_ACTION, (data) =>
@@ -255,7 +255,9 @@ export class LichenSyncPlugin extends Plugin {
 		try {
 			const actor = bareActor(account);
 			if (!isActorIdentifier(actor)) {
-				throw new Error(`Not a handle or a DID: "${account}"`);
+				throw new Error(
+					`"${account}" is not a handle, it should look like alice.bsky.social`,
+				);
 			}
 			await this.saveSettings({ account: actor });
 			const { url, stateId } = await this.oauth.authorize({
@@ -287,7 +289,7 @@ export class LichenSyncPlugin extends Plugin {
 		try {
 			const { session } = await this.oauth.callback(params);
 			const { account } = this.data.settings;
-			new Notice(`Lichen Sync: signed in as ${account} (${session.did}).`);
+			new Notice(`Lichen Sync: logged in as ${account} (${session.did}).`);
 		} catch (err) {
 			new Notice(`Lichen Sync: ${signInFailure(err)}`);
 		} finally {
@@ -478,7 +480,7 @@ export class LichenSyncPlugin extends Plugin {
 			return new Client({ handler: await this.oauth.restore(did) });
 		} catch (err) {
 			new Notice(
-				`Lichen Sync: sign in again to send your edits. ${reasonOf(err)}`,
+				`Lichen Sync: log in again to sync your edits. ${reasonOf(err)}`,
 			);
 			return null;
 		}

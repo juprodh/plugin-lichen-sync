@@ -83,7 +83,7 @@ export class SettingsTab extends PluginSettingTab {
 			setting
 				.setName(account.startsWith("did:") ? account : `@${account}`)
 				.addButton((button) =>
-					button.setButtonText("Sign out").onClick(async () => {
+					button.setButtonText("Log out").onClick(async () => {
 						await this.host.signOut();
 						this.update();
 					}),
@@ -91,9 +91,9 @@ export class SettingsTab extends PluginSettingTab {
 			setting.nameEl.addClass("lichen-sync-account");
 			if (!this.host.readsPrivateWikis()) {
 				setting
-					.setDesc("Sign in again to sync the private wikis you belong to.")
+					.setDesc("Log in again to sync the private wikis you belong to.")
 					.addButton((button) =>
-						button.setButtonText("Sign in again").onClick(async () => {
+						button.setButtonText("Log in again").onClick(async () => {
 							await this.host.signIn(account);
 							this.update();
 						}),
@@ -117,9 +117,9 @@ export class SettingsTab extends PluginSettingTab {
 		}
 		let account = this.host.settings().account;
 		setting
-			.setName("Sign in")
+			.setName("Log in")
 			.setDesc(
-				"To send your edits and sync your private wikis. Syncing a public wiki needs no account.",
+				"With your atmosphere account, such as Bluesky, to sync your edits and your private wikis. Reading a public wiki needs no account.",
 			)
 			.addText((text) => {
 				text
@@ -134,7 +134,7 @@ export class SettingsTab extends PluginSettingTab {
 			})
 			.addButton((button) =>
 				button
-					.setButtonText("Sign in")
+					.setButtonText("Log in")
 					.setCta()
 					.onClick(async () => {
 						await this.host.signIn(account);
@@ -177,7 +177,7 @@ export class SettingsTab extends PluginSettingTab {
 							render: value(() => lastSyncLabel(this.current(wiki))),
 						},
 						{
-							name: "On lichen.wiki",
+							name: "On Lichen",
 							render: (setting) => {
 								setting.addDisplayValue(({ valueEl }) => {
 									const link = valueEl.createEl("a", {
@@ -193,7 +193,7 @@ export class SettingsTab extends PluginSettingTab {
 						},
 						{
 							name: "Conflicts",
-							desc: "Your versions of notes changed on lichen.wiki at the same time. Copy back what you want, then delete the copy.",
+							desc: "Your versions of notes changed on Lichen at the same time. Copy back what you want, then delete the copy.",
 							visible: () => this.conflictCopies(wiki).length > 0,
 							render: (setting) => {
 								const count = this.conflictCopies(wiki).length;
@@ -250,18 +250,18 @@ export class SettingsTab extends PluginSettingTab {
 			getWiki(this.host.appview, wiki.uri, account)
 				.then((view) => {
 					if (!view) {
-						display.setValue("No longer on lichen.wiki");
+						display.setValue("No longer on Lichen");
 					} else if (view.viewer?.canWrite) {
 						display.setValue(
 							`Can edit · ${capitalize(view.viewer.role ?? "member")}`,
 						);
 					} else {
 						display.setValue(
-							account ? "Read only" : "Read only · Sign in to edit",
+							account ? "Read only" : "Read only · Log in to edit",
 						);
 					}
 				})
-				.catch(() => display.setValue("Could not reach lichen.wiki"));
+				.catch(() => display.setValue("Could not reach Lichen"));
 		});
 	}
 
@@ -321,7 +321,7 @@ export class SettingsTab extends PluginSettingTab {
 	private async stopSyncing(wiki: SyncedWiki): Promise<boolean> {
 		const stop = await confirm(this.app, {
 			title: `Stop syncing “${wikiLabel(wiki)}”?`,
-			message: `${wiki.folder ? `${wiki.folder} and its files stay` : "Your vault's files stay"} as they are. Syncing the wiki again later starts over: files that differ from lichen.wiki are set aside as conflict copies.`,
+			message: `${wiki.folder ? `${wiki.folder} and its files stay` : "Your vault's files stay"} as they are. Syncing the wiki again later starts over: files that differ from Lichen's are set aside as conflict copies.`,
 			action: "Stop syncing",
 			destructive: true,
 		});

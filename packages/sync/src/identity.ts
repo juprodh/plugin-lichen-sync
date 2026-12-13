@@ -13,7 +13,10 @@ export function bareActor(typed: string): string {
 export async function resolveOwner(owner: string): Promise<Did> {
 	const actor = bareActor(owner);
 	if (isDid(actor)) return actor;
-	if (!isHandle(actor)) throw new Error(`Not a handle or a DID: "${owner}"`);
+	if (!isHandle(actor))
+		throw new Error(
+			`"${owner}" is not a handle, it should look like alice.bsky.social`,
+		);
 	const resolver = new Client({
 		handler: simpleFetchHandler({ service: BSKY_APPVIEW }),
 	});

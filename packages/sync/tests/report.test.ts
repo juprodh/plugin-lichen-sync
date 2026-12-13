@@ -34,7 +34,7 @@ test("a pull-only wiki reports what it updated", () => {
 
 test("a push reports edits and new notes together", () => {
 	expect(describeSync("Garden", pull, push)).toBe(
-		"Lichen Sync: Garden, 1 note updated, 2 notes sent.",
+		"Lichen Sync: Garden, 1 note updated, 2 notes synced to Lichen.",
 	);
 });
 
@@ -47,8 +47,8 @@ test("each thing needing the user gets its own line", () => {
 		],
 	});
 	expect(text.split("\n")).toEqual([
-		"Lichen Sync: Garden, 1 note updated, 2 notes sent.",
-		"Changed on lichen.wiki meanwhile; sync again to merge and send: w/b.md",
+		"Lichen Sync: Garden, 1 note updated, 2 notes synced to Lichen.",
+		"Changed on Lichen meanwhile; sync again to merge both versions: w/b.md",
 		"w/long.md: Title is too long (max 300 characters).",
 	]);
 });
@@ -65,6 +65,6 @@ test("a pull that removed deleted notes says so, and points at an edit it kept",
 	);
 	expect(text.split("\n")).toEqual([
 		"Lichen Sync: Garden, 1 note updated, 1 note removed.",
-		"Deleted on lichen.wiki after an edit here; your version is in: w (conflicts)/e.md",
+		"Deleted on Lichen after an edit here; your version is in: w (conflicts)/e.md",
 	]);
 });

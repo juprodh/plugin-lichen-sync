@@ -14,7 +14,7 @@ export function describeSync(
 	const counts = [`${notes(updated)} updated`];
 	if (pull.deleted.length > 0)
 		counts.push(`${notes(pull.deleted.length)} removed`);
-	if (push) counts.push(`${notes(pushed)} sent`);
+	if (push) counts.push(`${notes(pushed)} synced to Lichen`);
 	const lines = [`Lichen Sync: ${label}, ${counts.join(", ")}.`];
 	for (const { text, paths } of needsAttention(pull, push)) {
 		lines.push(`${text}: ${paths.join(", ")}`);
@@ -32,7 +32,7 @@ function needsAttention(
 ): { text: string; paths: readonly string[] }[] {
 	const found = [
 		{
-			text: "Edited here and on lichen.wiki at once; your version is in",
+			text: "Edited here and on Lichen at once; your version is in",
 			paths: copies(pull.conflictCopies),
 		},
 		{
@@ -40,24 +40,24 @@ function needsAttention(
 			paths: copies(pull.recoveredCopies),
 		},
 		{
-			text: "Deleted on lichen.wiki after an edit here; your version is in",
+			text: "Deleted on Lichen after an edit here; your version is in",
 			paths: copies(pull.deletedCopies),
 		},
-		{ text: "No longer on lichen.wiki, left as is", paths: pull.gone },
+		{ text: "No longer on Lichen, left as is", paths: pull.gone },
 	];
 	if (push) {
 		found.push(
 			{
-				text: "Changed on lichen.wiki meanwhile; sync again to merge and send",
+				text: "Changed on Lichen meanwhile; sync again to merge both versions",
 				paths: [...push.behind, ...push.lost],
 			},
 			{
-				text: "Sent, not yet shown by lichen.wiki; the next sync checks",
+				text: "Synced, should appear on Lichen soon",
 				paths: push.pending,
 			},
 			{ text: "A note of this wiki already has the title", paths: push.taken },
 			{
-				text: "Moved or deleted here, unchanged on lichen.wiki",
+				text: "Moved or deleted here, still on Lichen",
 				paths: push.missing,
 			},
 			{

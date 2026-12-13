@@ -83,7 +83,7 @@ export class NewWikiModal extends Modal {
 
 		contentEl.createEl("p", {
 			cls: "setting-item-description",
-			text: "Anyone can read it on lichen.wiki. Its description, theme and members are set there.",
+			text: "Anyone can read it on Lichen. Its description, theme and members are set there.",
 		});
 		const problem = contentEl.createEl("p", { cls: "mod-warning" });
 

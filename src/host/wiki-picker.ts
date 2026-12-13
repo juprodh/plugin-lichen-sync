@@ -86,15 +86,15 @@ export class WikiPickerModal extends SuggestModal<PickerItem> {
 			case "sign-in":
 				renderRow(el, {
 					avatar: null,
-					title: "Sign in",
-					note: "To see your wikis, private ones too, create one and send your edits. Public wikis need no account.",
+					title: "Log in",
+					note: "To see your wikis, private ones too, create one and sync your edits. Reading public wikis needs no account.",
 				});
 				return;
 			case "new-wiki":
 				renderRow(el, {
 					avatar: null,
 					title: item.name ? `New wiki “${item.name}”` : "New wiki",
-					note: "Create it on lichen.wiki under your account, then pick its folder",
+					note: "Create it on Lichen under your account, then pick its folder",
 				});
 				return;
 			case "account":
@@ -103,7 +103,7 @@ export class WikiPickerModal extends SuggestModal<PickerItem> {
 					renderRow(el, {
 						avatar: null,
 						title: `@${item.handle}`,
-						note: "Sign in as this handle",
+						note: "Log in as this handle",
 					});
 				}
 				return;
@@ -199,7 +199,7 @@ export class WikiPickerModal extends SuggestModal<PickerItem> {
 		this.setPlaceholder("Your handle, as alice.bsky.social");
 		this.emptyStateText = "Type your handle.";
 		this.setInstructions([
-			{ command: "↵", purpose: "to sign in in your browser" },
+			{ command: "↵", purpose: "to log in with your browser" },
 			{ command: "⌫", purpose: "back to wikis" },
 		]);
 	}

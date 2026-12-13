@@ -71,11 +71,11 @@ function openNewWiki(
 			} catch (err) {
 				return `Creating the wiki failed. ${err instanceof Error ? err.message : String(err)}`;
 			}
-			if (outcome === null) return "Sign in again to create a wiki.";
+			if (outcome === null) return "Log in again to create a wiki.";
 			if ("problem" in outcome) return describeProblem(outcome.problem, "en");
 			if (!outcome.seen) {
 				new Notice(
-					`Lichen Sync: ${outcome.wiki.name} is created, but lichen.wiki has not shown it yet. If its first sync fails, sync it again in a minute.`,
+					`Lichen Sync: ${outcome.wiki.name} is created, but Lichen doesn't show it yet. If its first sync fails, sync it again in a minute.`,
 				);
 			}
 			created = outcome.wiki;
@@ -131,9 +131,9 @@ async function confirmSending(
 	if (!writes) return true;
 	const notes = `${count} ${plural("note", count)}`;
 	return confirm(app, {
-		title: `Send ${notes} to “${choice.name}”?`,
-		message: `${folder || "Your vault"} already holds ${notes}. Adding ${choice.name} sends those it lacks to lichen.wiki now, as new notes under your account.`,
-		action: "Add and send",
+		title: `Add ${notes} to “${choice.name}”?`,
+		message: `${folder || "Your vault"} already holds ${notes}. Syncing adds those ${choice.name} lacks to Lichen now, as new notes under your account.`,
+		action: "Add and sync",
 	});
 }
 

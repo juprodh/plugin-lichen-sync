@@ -148,11 +148,11 @@ export function callbackParams(
 /** What the user reads when a sign-in fails, after "Lichen Sync: ". */
 export function signInFailure(err: unknown): string {
 	if (err instanceof OAuthCallbackError) {
-		if (err.error === "access_denied") return "sign-in was cancelled.";
+		if (err.error === "access_denied") return "login was cancelled.";
 		// atcute reports an unknown state only through its description.
 		if (err.errorDescription === "unknown state") {
-			return "that sign-in expired, was replaced by a newer one, or was started in another vault. Sign in again.";
+			return "that login expired, was replaced by a newer one, or was started in another vault. Log in again.";
 		}
 	}
-	return `sign-in failed. ${err instanceof Error ? err.message : String(err)}`;
+	return `login failed. ${err instanceof Error ? err.message : String(err)}`;
 }
