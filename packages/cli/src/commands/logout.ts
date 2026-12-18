@@ -1,12 +1,12 @@
 import { signedInDid } from "@lichen-wiki/sync/oauth";
 import type { Command } from "../command.ts";
 import { cliOAuth } from "../login.ts";
-import { paint } from "../output.ts";
 import {
 	configDir,
 	readSessionFile,
 	removeSessionFile,
 } from "../session-file.ts";
+import { paint } from "../theme.ts";
 
 export const logout: Command = {
 	args: "",
@@ -28,10 +28,10 @@ export const logout: Command = {
 			}
 		}
 		await removeSessionFile(dir);
-		out.line(did ? `${paint("green", "✓")} Logged out` : "Not logged in");
+		out.line(did ? `${paint("ok", "✓")} Logged out` : "Not logged in");
 		if (!revoked) {
-			out.note(
-				`${paint("yellow", "!")} Your account's server didn't answer, the session will expire there on its own`,
+			out.warn(
+				"Your account's server didn't answer, the session will expire there on its own",
 			);
 		}
 		out.data({ loggedOut: did ?? null });

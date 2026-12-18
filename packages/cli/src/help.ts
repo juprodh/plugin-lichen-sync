@@ -1,19 +1,23 @@
+import { type Cell, columns } from "./columns.ts";
 import type { Command, Options } from "./command.ts";
-import { paint } from "./output.ts";
+import { paint } from "./theme.ts";
 
 const TAGLINE = "Sync and explore Lichen wikis from your terminal";
 
 export function overview(commands: Readonly<Record<string, Command>>): string {
-	const rows = Object.entries(commands).map(
-		([name, { args, summary }]) => [`${name} ${args}`.trim(), summary] as const,
-	);
+	const rows = Object.entries(commands)
+		.sort(([a], [b]) => a.localeCompare(b))
+		.map(([name, { args, summary }]) => [typed(name, args), { text: summary }]);
 	return [
 		`${TAGLINE}.`,
 		"",
+		usage("lichen", "<command> [options]"),
+		"",
+		paint("section", "Commands:"),
 		...table(rows),
 		"",
 		paint(
-			"dim",
+			"punct",
 			"lichen <command> --help for options and examples, lichen --version for the version",
 		),
 	].join("\n");
@@ -25,23 +29,25 @@ export function commandHelp(
 	shared: Options,
 ): string {
 	const flags = Object.entries({ ...options, ...shared }).map(
-		([flag, { short, value, about }]) =>
-			[
-				`${short ? `-${short}, ` : "    "}--${flag}${value ? ` ${value}` : ""}`,
-				about,
-			] as const,
+		([flag, { short, value, about }]) => [
+			typed(`${short ? `-${short}, ` : "    "}--${flag}`, value ?? ""),
+			{ text: about },
+		],
 	);
 	return [
-		paint("bold", `lichen ${name} ${args}`.trim()),
+		usage(`lichen ${name}`, args),
 		"",
 		details,
 		"",
-		paint("bold", "Options"),
+		paint("section", "Options:"),
 		...table(flags),
 		"",
-		paint("bold", "Examples"),
+		paint("section", "Examples:"),
 		...table(
-			examples.map(([typed, what]) => [`lichen ${typed}`, what] as const),
+			examples.map(([args, what]) => [
+				typed(`lichen ${args}`, ""),
+				{ text: what },
+			]),
 		),
 	].join("\n");
 }
@@ -58,11 +64,22 @@ export function closest(
 	return near[0]?.word ?? null;
 }
 
-function table(rows: readonly (readonly [string, string])[]): string[] {
-	const width = Math.max(...rows.map(([left]) => left.length));
-	return rows.map(
-		([left, right]) => `  ${paint("cyan", left.padEnd(width))}  ${right}`,
-	);
+function table(rows: readonly (readonly Cell[])[]): string[] {
+	return columns(rows, { indent: "  " });
+}
+
+// Clap's colors, which cargo and many other CLIs share.
+function usage(literal: string, args: string): string {
+	return `${paint("section", "Usage:")} ${typed(literal, args).show()}`;
+}
+
+/** What to type, then what to put in its place; help is never cut, so it shows whole. */
+function typed(literal: string, args: string): Cell & { show: () => string } {
+	const shown = args ? ` ${paint("placeholder", args)}` : "";
+	return {
+		text: args ? `${literal} ${args}` : literal,
+		show: () => `${paint("literal", literal)}${shown}`,
+	};
 }
 
 /** Levenshtein's. */

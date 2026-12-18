@@ -52,6 +52,6 @@ tests/            mirrors src/core/, as packages/sync/tests/ mirrors packages/sy
 - The plugin runs on mobile too, so it uses no Node API.
 - The CLI runs on Node 22.13 or later, with its builtins only: no argument, color or prompt library. `bun build` inlines everything into one file, all dependencies in `devDependencies`, and CI fails it past 300 KB, since `npx` fetches it on each run.
 - The CLI asks only when someone can answer (`packages/cli/src/ask.ts`), and exits `0` only when the folder and the wiki match, `1` when they differ, `2` when the command could not run. Its exit codes, its `--json` output and its error codes (`packages/cli/src/errors.ts`) are an interface scripts rely on.
-- The CLI paints every line, and `packages/cli/src/output.ts` strips the color a stream does not take.
+- The CLI paints every line by a role from `packages/cli/src/theme.ts`, in the terminal's 16 colors, and `packages/cli/src/output.ts` strips the color a stream does not take.
 - The CLI's session lives in `~/.config/lichen/session.json`, owner-only, with the redirect it signed in with: a loopback client's id is built from it, and a refresh must present the same one.
 - The OAuth session lives in Obsidian's secret storage, never in `data.json`, which travels with the vault (`src/host/secrets.ts`).

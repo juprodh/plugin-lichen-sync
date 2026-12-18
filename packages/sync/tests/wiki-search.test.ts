@@ -15,6 +15,7 @@ const choice = (name: string, slug: string, handle: string): WikiChoice => ({
 	slug,
 	name,
 	noteCount: 0,
+	updatedAt: null,
 	role: null,
 });
 

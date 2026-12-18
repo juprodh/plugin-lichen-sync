@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { Client } from "@atcute/client";
 import { lichen } from "./terminal.ts";
 
-const STAMP = "2026-01-01T00:00:00.000Z";
+const STAMP = new Date(Date.now() - 3 * 24 * 60 * 60_000).toISOString();
 
 function wiki(slug: string, extra: object) {
 	return {
@@ -44,7 +44,7 @@ test("lists an owner's wikis by the @owner/wiki sync takes, signed out", async (
 
 	expect(code).toBe(0);
 	expect(stdout).toBe(
-		"@alice.test/garden      Garden  1 note\n@did:plc:alice/recipes  Recipes  3 notes\n",
+		"@alice.test/garden      Garden   1 note   edited 3 days ago\n@did:plc:alice/recipes  Recipes  3 notes  edited 3 days ago\n",
 	);
 });
 

@@ -12,10 +12,11 @@ import { login } from "./commands/login.ts";
 import { logout } from "./commands/logout.ts";
 import { newWiki } from "./commands/new.ts";
 import { restore } from "./commands/restore.ts";
+import { status } from "./commands/status.ts";
 import { sync } from "./commands/sync.ts";
 import { CliError, toCliError } from "./errors.ts";
 import { closest, commandHelp, overview } from "./help.ts";
-import { Output, paint, type Writer, wantsColor } from "./output.ts";
+import { Output, type Writer, wantsColor } from "./output.ts";
 
 export interface Terminal {
 	readonly stdout: Writer;
@@ -42,6 +43,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
 	list,
 	new: newWiki,
 	sync,
+	status,
 	restore,
 };
 
@@ -84,6 +86,7 @@ function outputFor(argv: readonly string[], terminal: Terminal): Output {
 		color,
 		effects: color.stderr && stderrIsTerminal && !isUnattended(env),
 		columns,
+		width: terminal.stdoutIsTerminal ? columns : null,
 	});
 }
 
@@ -147,9 +150,7 @@ async function dispatch(
 				token: readTokens(() => accountTokenSession(env)),
 				sleep,
 				onWait: (seconds) =>
-					out.note(
-						`${paint("yellow", "!")} Lichen is limiting requests, continuing in ${seconds} s`,
-					),
+					out.warn(`Lichen is limiting requests, continuing in ${seconds} s`),
 			}),
 		pds: terminal.pds ?? ((account) => accountPds(account, self)),
 		cwd: terminal.cwd,

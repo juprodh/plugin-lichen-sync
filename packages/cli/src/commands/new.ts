@@ -24,7 +24,8 @@ import {
 	languageName,
 	systemLanguage,
 } from "../language.ts";
-import { type Output, paint, plainText } from "../output.ts";
+import { type Output, plainText } from "../output.ts";
+import { paint } from "../theme.ts";
 import { wikiLink, wikiRef } from "../wiki-label.ts";
 
 export const newWiki: Command = {
@@ -110,17 +111,15 @@ it is --private. In a terminal it asks for what you leave out.`,
 
 		const { wiki, seen } = outcome;
 		out.line(
-			`${paint("green", "✓")} Created ${paint("bold", wiki.name)}: ${out.link(wikiLink(wiki), wikiLink(wiki))}`,
+			`${paint("ok", "✓")} Created ${paint("heading", wiki.name)}: ${out.link(wikiLink(wiki), wikiLink(wiki))}`,
 		);
-		out.note(
-			paint("dim", `Fill it from a folder: ${self} sync ${wikiRef(wiki)}`),
-		);
+		out.hint(`Fill it from a folder: ${self} sync ${wikiRef(wiki)}`);
 		if (!seen) {
 			// Lichen reads a private wiki through a session of its owner's, which only its own login gives it.
 			const next = isPrivate
 				? `log in on ${LICHEN_ORIGIN}, then sync`
 				: "if the first sync fails, run it again in a minute";
-			out.note(`${paint("yellow", "!")} Lichen doesn't show it yet, ${next}`);
+			out.warn(`Lichen doesn't show it yet, ${next}`);
 		}
 		out.data({
 			wiki,

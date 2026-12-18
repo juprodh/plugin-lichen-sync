@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
+import { columns } from "../src/columns.ts";
 import { Output } from "../src/output.ts";
+import { timeAgo } from "../src/time-ago.ts";
 
 function terminal(effects: boolean) {
 	const written: string[] = [];
@@ -13,6 +15,7 @@ function terminal(effects: boolean) {
 		color: { stdout: true, stderr: true },
 		effects,
 		columns: 20,
+		width: null,
 	});
 	return { out, written };
 }
@@ -48,4 +51,35 @@ test("a link strips to its text, for a stream without color", () => {
 
 	expect(link).toContain("https://lichen.wiki/@did:x/b");
 	expect(stripVTControlCharacters(link)).toBe("@a/b");
+});
+
+test("lines rows up, cutting the column that gives way to fit the width", () => {
+	const row = [
+		{ text: "@a/b" },
+		{ text: "A rather long wiki name" },
+		{ text: "3 notes" },
+	];
+
+	expect(columns([row], { width: 30, shrink: 1 })).toEqual([
+		"@a/b  A rather long …  3 notes",
+	]);
+	expect(columns([row])).toEqual(["@a/b  A rather long wiki name  3 notes"]);
+});
+
+test("counts a wide character as two cells, and leaves no trailing space", () => {
+	const rows = [
+		[{ text: "庭" }, { text: "x" }, { text: "" }],
+		[{ text: "ab" }, { text: "y" }, { text: "z" }],
+	];
+
+	expect(columns(rows)).toEqual(["庭  x", "ab  y  z"]);
+});
+
+test("says how long ago, in words", () => {
+	const now = Date.parse("2026-01-04T00:00:00Z");
+
+	expect(timeAgo("2026-01-03T23:59:30Z", now)).toBe("just now");
+	expect(timeAgo("2026-01-03T21:00:00Z", now)).toBe("3 hours ago");
+	expect(timeAgo("2026-01-03T00:00:00Z", now)).toBe("yesterday");
+	expect(timeAgo("2025-11-01T00:00:00Z", now)).toBe("2 months ago");
 });

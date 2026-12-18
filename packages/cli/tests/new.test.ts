@@ -90,7 +90,9 @@ test("says the wiki is public, then asks again for an answer it cannot take", as
 
 	expect(code).toBe(0);
 	expect(stderr).toStartWith("Creating a public wiki, anyone can read it");
-	expect(stderr).toContain('! "frnch" is not a language, did you mean French?');
+	expect(stderr).toContain(
+		'Warning: "frnch" is not a language, did you mean French?',
+	);
 	expect(asked).toEqual([
 		"Name",
 		"Name",

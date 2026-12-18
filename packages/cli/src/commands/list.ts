@@ -10,9 +10,14 @@ import {
 import { requireAccount, savedAccount } from "../account.ts";
 import type { Command, Context } from "../command.ts";
 import { CliError } from "../errors.ts";
-import { paint, plainText } from "../output.ts";
+import { plainText } from "../output.ts";
 import { ownerDid } from "../owner.ts";
+import { paint } from "../theme.ts";
+import { timeAgo } from "../time-ago.ts";
 import { wikiLink, wikiRef } from "../wiki-label.ts";
+
+// Cut first when a row is wider than the terminal, as the address is what sync takes.
+const NAME_COLUMN = 1;
 
 export const list: Command = {
 	args: "[@owner]",
@@ -74,15 +79,23 @@ export const list: Command = {
 							).did,
 						);
 
-		const width = Math.max(0, ...wikis.map((wiki) => wikiRef(wiki).length));
-		for (const wiki of wikis) {
-			const ref = wikiRef(wiki);
-			const details = [`${wiki.noteCount} ${plural("note", wiki.noteCount)}`];
-			if (wiki.role) details.push(wiki.role);
-			out.line(
-				`${out.link(ref, wikiLink(wiki))}${" ".repeat(width - ref.length)}  ${paint("bold", plainText(wiki.name))}  ${paint("dim", details.join(" · "))}`,
-			);
-		}
+		const dim = (text: string) => paint("punct", text);
+		out.rows(
+			wikis.map((wiki) => [
+				{ text: wikiRef(wiki), show: (ref) => out.link(ref, wikiLink(wiki)) },
+				{ text: plainText(wiki.name), show: (name) => paint("heading", name) },
+				{
+					text: `${wiki.noteCount} ${plural("note", wiki.noteCount)}`,
+					show: dim,
+				},
+				{
+					text: wiki.updatedAt ? `edited ${timeAgo(wiki.updatedAt)}` : "",
+					show: dim,
+				},
+				{ text: wiki.role ?? "", show: dim },
+			]),
+			NAME_COLUMN,
+		);
 		if (wikis.length === 0) {
 			const yours = !all && !bookmarks && positionals.length === 0;
 			out.note(
@@ -92,9 +105,7 @@ export const list: Command = {
 			);
 		}
 		if (all && wikis.length === SEARCH_LIMIT) {
-			out.note(
-				paint("dim", `The first ${SEARCH_LIMIT}, add words to narrow them`),
-			);
+			out.hint(`The first ${SEARCH_LIMIT}, add words to narrow them`);
 		}
 		out.data({ wikis });
 		return 0;

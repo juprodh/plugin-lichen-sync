@@ -4,7 +4,7 @@ import type { Command } from "../command.ts";
 import { CliError } from "../errors.ts";
 import { findLinkedFolder } from "../folder-state.ts";
 import { folderVault } from "../fs-vault.ts";
-import { paint } from "../output.ts";
+import { paint } from "../theme.ts";
 
 export const restore: Command = {
 	args: "[file]",
@@ -54,7 +54,7 @@ those you name, or all of them. It leaves the files you still have alone.`,
 
 		for (const path of paths) {
 			await vault.write(path, lastSynced.get(path) as string);
-			out.line(`${paint("green", "✓")} Restored ${path}`);
+			out.line(`${paint("ok", "✓")} Restored ${path}`);
 		}
 		if (paths.length === 0) out.line("No deleted files to restore");
 		out.data({ folder: root, restored: paths });

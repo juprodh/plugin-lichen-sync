@@ -1,5 +1,5 @@
-import { styleText } from "node:util";
 import type { Writer } from "./output.ts";
+import { paint } from "./theme.ts";
 
 const FRAMES = [..."⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"];
 const FRAME_MS = 80;
@@ -38,9 +38,7 @@ export class Spinner {
 		const frame = FRAMES[this.frame++ % FRAMES.length] as string;
 		// A line that wraps could not be cleared whole.
 		const label = this.label.slice(0, Math.max(0, this.columns - 3));
-		this.writer.write(
-			`${CLEAR_LINE}${styleText("cyan", frame, { validateStream: false })} ${label}`,
-		);
+		this.writer.write(`${CLEAR_LINE}${paint("busy", frame)} ${label}`);
 		this.drawn = true;
 	}
 }

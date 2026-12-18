@@ -3,16 +3,18 @@
 Sync [Lichen](https://lichen.wiki) wikis with a folder of markdown, from your terminal.
 
 ```
-npx lichen-wiki list --all moss         # find a public wiki
-npx lichen-wiki sync @owner/wiki        # bring it into this folder
-npx lichen-wiki login                   # to sync your edits and private wikis
-npx lichen-wiki sync -m "What changed"  # sync both ways
+npm install -g lichen-wiki
+
+lichen list --all moss         # find a public wiki
+lichen sync @owner/wiki        # bring it into this folder
+lichen login                   # to sync your edits and private wikis
+lichen status                  # what a sync would do
+lichen sync -m "What changed"  # sync both ways
 ```
 
-It needs Node 22.13 or later. To install it as `lichen`, run `npm install -g lichen-wiki`.
+It needs Node 22.13 or later.
 
 - Public wikis need no login.
-- `lichen sync -n` previews a sync without changing anything.
 - When the same lines changed on both sides, the note takes Lichen's version and yours is kept in `Lichen conflicts/`.
 - Deleting a file keeps its note on Lichen. `lichen restore` brings the file back.
 
