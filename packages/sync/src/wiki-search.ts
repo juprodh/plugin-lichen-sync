@@ -22,6 +22,8 @@ export interface WikiChoice {
 	readonly slug: string;
 	readonly name: string;
 	readonly noteCount: number;
+	/** When lichen.wiki last saw the wiki or a note in it change; null for a wiki it has yet to show. */
+	readonly updatedAt: string | null;
 	/** The signed-in account's role on the wiki; null when it holds none, or nobody is signed in. */
 	readonly role: string | null;
 }
@@ -160,6 +162,7 @@ interface ListedWiki {
 	readonly slug: string;
 	readonly name: string;
 	readonly noteCount: number;
+	readonly updatedAt: string;
 }
 
 function choice(wiki: ListedWiki, role: string | null): WikiChoice {
@@ -170,6 +173,7 @@ function choice(wiki: ListedWiki, role: string | null): WikiChoice {
 		slug: wiki.slug,
 		name: wiki.name,
 		noteCount: wiki.noteCount,
+		updatedAt: wiki.updatedAt,
 		role,
 	};
 }

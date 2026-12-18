@@ -5,9 +5,9 @@ import { askUntil } from "../ask-until.ts";
 import type { Command } from "../command.ts";
 import { CliError } from "../errors.ts";
 import { openBrowser, pastedAnswer, signIn } from "../login.ts";
-import { paint } from "../output.ts";
 import { notAHandle, ownerDid } from "../owner.ts";
 import { configDir } from "../session-file.ts";
+import { paint } from "../theme.ts";
 
 export const login: Command = {
 	args: "[handle]",
@@ -72,9 +72,9 @@ cannot open: paste that page's address in the terminal.`,
 		);
 		const handle = isDid(actor) ? null : actor;
 		out.line(
-			`${paint("green", "✓")} Logged in as ${paint("bold", handle ?? did)}`,
+			`${paint("ok", "✓")} Logged in as ${paint("heading", handle ?? did)}`,
 		);
-		out.note(paint("dim", `See your wikis: ${self} list`));
+		out.hint(`See your wikis: ${self} list`);
 		out.data({ did, handle });
 		return 0;
 	},

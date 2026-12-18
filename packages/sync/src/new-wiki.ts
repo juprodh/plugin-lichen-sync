@@ -92,6 +92,7 @@ export async function createWiki(
 			slug,
 			name: fields.name,
 			noteCount: 0,
+			updatedAt: null,
 			role: viewer?.role ?? null,
 		},
 		seen: viewer !== null,

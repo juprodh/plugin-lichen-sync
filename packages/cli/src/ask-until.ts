@@ -1,6 +1,6 @@
 import type { Ask } from "./ask.ts";
 import { CliError, type ErrorCode } from "./errors.ts";
-import { type Output, paint } from "./output.ts";
+import type { Output } from "./output.ts";
 
 const TRIES = 3;
 const MISTYPED: readonly ErrorCode[] = [
@@ -24,7 +24,7 @@ export async function askUntil<T>(
 		} catch (err) {
 			const mistyped = err instanceof CliError && MISTYPED.includes(err.code);
 			if (!mistyped || tries === TRIES) throw err;
-			out.note(`${paint("yellow", "!")} ${err.message}`);
+			out.warn(err.message);
 		}
 	}
 }

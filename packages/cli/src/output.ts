@@ -1,8 +1,9 @@
-import { stripVTControlCharacters, styleText } from "node:util";
+import { stripVTControlCharacters } from "node:util";
+import { type Cell, columns } from "./columns.ts";
 import type { CliError } from "./errors.ts";
 import { Spinner } from "./spinner.ts";
+import { notice, paint } from "./theme.ts";
 
-type Style = Parameters<typeof styleText>[0];
 type Env = Readonly<Record<string, string | undefined>>;
 
 export interface Writer {
@@ -18,6 +19,8 @@ export interface OutputOptions {
 	/** Progress is drawn on stderr, and links on stdout. */
 	readonly effects: boolean;
 	readonly columns: number;
+	/** Stdout's width when it is a terminal, which rows are cut to; null leaves them whole. */
+	readonly width: number | null;
 }
 
 /** Results go to stdout and everything else to stderr, so a pipe or an agent reads results alone. */
@@ -48,6 +51,12 @@ export class Output {
 		stdout.write(`${color.stdout ? text : stripVTControlCharacters(text)}\n`);
 	}
 
+	/** Result rows lined up in columns, the `shrink` one, if any, cut to fit the terminal. */
+	rows(rows: readonly (readonly Cell[])[], shrink?: number): void {
+		const lines = columns(rows, { width: this.options.width, shrink });
+		for (const line of lines) this.line(line);
+	}
+
 	data(value: unknown): void {
 		if (!this.options.json) return;
 		this.options.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
@@ -60,8 +69,17 @@ export class Output {
 
 	/** On stderr for a person, and as the result under --json. */
 	error({ code, message }: CliError): void {
-		this.note(`${paint("red", "✗")} ${message}`);
+		this.note(notice("error", message));
 		this.data({ error: { code, message } });
+	}
+
+	warn(text: string): void {
+		this.note(notice("warning", text));
+	}
+
+	/** What to run next, or how to go on. */
+	hint(text: string): void {
+		this.note(notice("hint", text));
 	}
 
 	/** What the command is busy with, until the next one or `done`. */
@@ -76,17 +94,12 @@ export class Output {
 	/** A question as the terminal shows it, with nothing left drawing over its answer. */
 	question(text: string): string {
 		this.done();
-		return this.forStderr(`${paint("cyan", "?")} ${text}`);
+		return this.forStderr(`${paint("ask", "?")} ${text}`);
 	}
 
 	private forStderr(text: string): string {
 		return this.options.color.stderr ? text : stripVTControlCharacters(text);
 	}
-}
-
-/** Painted always: a stream without color strips it as it writes. */
-export function paint(style: Style, text: string): string {
-	return styleText(style, text, { validateStream: false });
 }
 
 /** Text a stranger wrote, as a wiki's name, unable to drive the terminal. */

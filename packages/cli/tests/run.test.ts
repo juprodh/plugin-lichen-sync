@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { Client } from "@atcute/client";
 import { version } from "../package.json";
 import { invocation } from "../src/invocation.ts";
-import { paint, plainText, wantsColor } from "../src/output.ts";
+import { plainText, wantsColor } from "../src/output.ts";
+import { paint } from "../src/theme.ts";
 import { lichen } from "./terminal.ts";
 
 const failing = (handler: () => Promise<Response>) => new Client({ handler });
@@ -24,8 +25,8 @@ test("refuses an unknown command on stderr, exiting 2", async () => {
 
 test("names the closest command or option to a mistyped one", async () => {
 	expect((await lichen(["sycn"])).stderr).toContain("did you mean sync?");
-	expect((await lichen(["sync", "--dryrun"])).stderr).toContain(
-		"Unknown option --dryrun, did you mean --dry-run?",
+	expect((await lichen(["sync", "--mesage"])).stderr).toContain(
+		"Unknown option --mesage, did you mean --message?",
 	);
 });
 
@@ -56,7 +57,7 @@ test("shows a command's help however it is asked for", async () => {
 	const { code, stdout } = await lichen(["sync", "--help"]);
 
 	expect(code).toBe(0);
-	expect(stdout).toContain("-n, --dry-run");
+	expect(stdout).toContain("-m, --message <text>");
 	expect(stdout).toContain("--json");
 	expect((await lichen(["help", "sync"])).stdout).toBe(stdout);
 	expect((await lichen(["help"])).stdout).toBe((await lichen([])).stdout);
@@ -80,7 +81,7 @@ test("under --json, gives an error as the one document on stdout, and in words o
 	expect(JSON.parse(stdout)).toEqual({
 		error: { code: "not-logged-in", message },
 	});
-	expect(stderr).toBe(`✗ ${message}\n`);
+	expect(stderr).toBe(`Error: ${message}\n`);
 });
 
 test("tells failures worth a retry from the rest", async () => {
@@ -137,7 +138,7 @@ test("colors only a terminal, unless told otherwise", () => {
 test("colors each stream by whether it is a terminal", async () => {
 	const { stdout, stderr } = await lichen(["sycn"], { stderrIsTerminal: true });
 	expect(stdout).toBe("");
-	expect(stderr).toContain(paint("red", "✗"));
+	expect(stderr).toContain(paint("error", "Error:"));
 
 	const help = await lichen([], { stderrIsTerminal: true });
 	expect(help.stdout).not.toContain("\u001B");
