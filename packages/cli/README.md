@@ -3,13 +3,13 @@
 Sync [Lichen](https://lichen.wiki) wikis with a folder of markdown, from your terminal.
 
 ```
-npx @lichen-wiki/cli list --all moss         # find a public wiki
-npx @lichen-wiki/cli sync @owner/wiki        # bring it into this folder
-npx @lichen-wiki/cli login                   # to sync your edits and private wikis
-npx @lichen-wiki/cli sync -m "What changed"  # sync both ways
+npx lichen-wiki list --all moss         # find a public wiki
+npx lichen-wiki sync @owner/wiki        # bring it into this folder
+npx lichen-wiki login                   # to sync your edits and private wikis
+npx lichen-wiki sync -m "What changed"  # sync both ways
 ```
 
-It needs Node 22.13 or later. To install it as `lichen`, run `npm install -g @lichen-wiki/cli`.
+It needs Node 22.13 or later. To install it as `lichen`, run `npm install -g lichen-wiki`.
 
 - Public wikis need no login.
 - `lichen sync -n` previews a sync without changing anything.

@@ -31,7 +31,7 @@ src/main.ts       the entry: default-exports the plugin class, as Obsidian requi
 src/host/         everything that touches Obsidian's API: the plugin class, the settings tab, the vault adapter
 src/core/         the plugin's own logic, platform-free: its settings and data.json, the profile lookup
 packages/sync/    @lichen-wiki/sync, private: the sync logic, platform-free, which the plugin and the CLI bundle
-packages/cli/     @lichen-wiki/cli, bin `lichen`: commands, the folder as a vault, its sync state, the sign-in
+packages/cli/     lichen-wiki on npm, bin `lichen`: commands, the folder as a vault, its sync state, the sign-in
 scripts/          the test Obsidian and the tool that drives it
 tests/            mirrors src/core/, as packages/sync/tests/ mirrors packages/sync/src/, and packages/cli/tests/ the CLI's commands over the sync package's fakes
 ```
