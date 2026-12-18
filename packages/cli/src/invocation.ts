@@ -1,4 +1,4 @@
-const PACKAGE = "@lichen-wiki/cli";
+const PACKAGE = "lichen-wiki";
 
 // Where each runner unpacks a package it runs without installing it.
 const RUNNERS: readonly (readonly [RegExp, string])[] = [

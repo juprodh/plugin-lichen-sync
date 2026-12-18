@@ -106,18 +106,18 @@ test("tells failures worth a retry from the rest", async () => {
 
 test("repeats in hints what ran it", async () => {
 	expect(invocation("/home/a/.npm/_npx/1f/node_modules/.bin/lichen")).toBe(
-		"npx @lichen-wiki/cli",
+		"npx lichen-wiki",
 	);
 	expect(
-		invocation("/home/a/.cache/.bunx-1000/@lichen-wiki/cli@latest/lichen.js"),
-	).toBe("bunx @lichen-wiki/cli");
+		invocation("/home/a/.cache/.bunx-1000/lichen-wiki@latest/lichen.js"),
+	).toBe("bunx lichen-wiki");
 	expect(invocation("/usr/local/bin/lichen")).toBe("lichen");
 
 	const { stderr } = await lichen(["list"], {
 		env: { XDG_CONFIG_HOME: "/nowhere" },
-		self: "npx @lichen-wiki/cli",
+		self: "npx lichen-wiki",
 	});
-	expect(stderr).toContain("run: npx @lichen-wiki/cli login");
+	expect(stderr).toContain("run: npx lichen-wiki login");
 });
 
 test("colors only a terminal, unless told otherwise", () => {

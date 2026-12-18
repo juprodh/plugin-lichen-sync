@@ -11,7 +11,7 @@ export interface Context {
 	readonly pds: (account: Account) => Promise<Client>;
 	readonly cwd: string;
 	readonly env: Readonly<Record<string, string | undefined>>;
-	/** What runs lichen here, for a hint to paste: `lichen`, or `npx @lichen-wiki/cli`. */
+	/** What runs lichen here, for a hint to paste: `lichen`, or `npx lichen-wiki`. */
 	readonly self: string;
 }
 
