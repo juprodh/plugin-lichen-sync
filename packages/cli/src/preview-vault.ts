@@ -5,6 +5,7 @@ export function previewVault(vault: Vault): Vault {
 	/** Null for a removed file. */
 	const changed = new Map<string, string | null>();
 	return {
+		...vault,
 		async read(path) {
 			const content = changed.get(path);
 			return content === undefined ? vault.read(path) : content;
@@ -12,6 +13,8 @@ export function previewVault(vault: Vault): Vault {
 		async write(path, content) {
 			changed.set(path, content);
 		},
+		// A preview brings in no image, so none is written.
+		async writeBytes() {},
 		async remove(path) {
 			changed.set(path, null);
 		},

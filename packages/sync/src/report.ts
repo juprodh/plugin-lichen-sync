@@ -14,6 +14,9 @@ export function describeSync(
 	const counts = [`${notes(updated)} updated`];
 	if (pull.deleted.length > 0)
 		counts.push(`${notes(pull.deleted.length)} removed`);
+	if (pull.images > 0) {
+		counts.push(`${pull.images} ${plural("image", pull.images)} downloaded`);
+	}
 	if (push) counts.push(`${notes(pushed)} synced to Lichen`);
 	const lines = [`Lichen Sync: ${label}, ${counts.join(", ")}.`];
 	for (const { text, paths } of needsAttention(pull, push)) {
@@ -21,6 +24,9 @@ export function describeSync(
 	}
 	for (const { path, problem } of push?.refused ?? []) {
 		lines.push(`${path}: ${describeProblem(problem, "en")}`);
+	}
+	for (const { path, image, reason } of push?.images ?? []) {
+		lines.push(`${path}: ${image}: ${reason}`);
 	}
 	return lines.join("\n");
 }
@@ -44,6 +50,10 @@ function needsAttention(
 			paths: copies(pull.deletedCopies),
 		},
 		{ text: "No longer on Lichen, left as is", paths: pull.gone },
+		{
+			text: "Some images could not be downloaded, sync again to retry",
+			paths: pull.linkedImages,
+		},
 	];
 	if (push) {
 		found.push(

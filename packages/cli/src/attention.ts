@@ -46,6 +46,11 @@ export function attention(
 			),
 			hints: [],
 		},
+		each(
+			pulled.linkedImages,
+			"Some images could not be downloaded, they link to lichen.wiki for now",
+			`Try again: ${self} sync`,
+		),
 		each(pulled.gone, "No longer on Lichen, the local file is kept"),
 		each(
 			[...pushed.behind, ...pushed.lost],

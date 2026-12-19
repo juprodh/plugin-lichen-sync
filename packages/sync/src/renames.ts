@@ -34,6 +34,12 @@ export class RenameLog {
 		return {
 			read: (path) => vault.read(this.follow(path)),
 			write: (path, content) => vault.write(this.follow(path), content),
+			readBytes: (path) => vault.readBytes(this.follow(path)),
+			writeBytes: (path, bytes) => vault.writeBytes(this.follow(path), bytes),
+			find: async (target, from) => {
+				const path = await vault.find(target, this.follow(from));
+				return path === null ? null : this.unfollow(path);
+			},
 			remove: (path) => vault.remove(this.follow(path)),
 			list: async (folder) =>
 				(await vault.list(this.follow(folder))).map((path) =>

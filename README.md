@@ -13,6 +13,8 @@ Install it from Obsidian's community plugins: <https://community.obsidian.md/plu
 Public wikis sync without an account. To sync your edits, or the private wikis you belong to, log in with the handle of your atmosphere account, such as Bluesky: your browser opens your account's login page, then lichen.wiki hands you back to Obsidian. The session stays on that device, in Obsidian's secret storage.
 
 - A new markdown file in the wiki's folder becomes a new note.
+- Images come into `attachments/` in the wiki's folder, and the jpg, png, gif and webp images you add to a note go to Lichen, without their location and other metadata. Your own links stay as you wrote them. One over 2 MB is shrunk first.
+- A note with an image that can't be synced waits, and the sync says why.
 - When the same lines changed here and on Lichen, your version is kept in `<wiki> (conflicts)/` and flagged in settings until you delete it.
 - A note deleted on Lichen goes to your trash, as Obsidian's settings choose. If you had edited it, your version is kept in `<wiki> (conflicts)/` instead.
 - Moving or renaming the folder takes the wiki along. Stopping a sync leaves your files as they are.
@@ -25,8 +27,8 @@ Public wikis sync without an account. To sync your edits, or the private wikis y
 
 The plugin collects no telemetry, and contacts only:
 
-- lichen.wiki, to read and search wikis, and to bring your login back to Obsidian
-- your PDS and its login server, once you log in, to save your edits and to prove to lichen.wiki which account is reading
+- lichen.wiki, to read and search wikis, download their images, and to bring your login back to Obsidian
+- your PDS and its login server, once you log in, to save your edits and images and to prove to lichen.wiki which account is reading
 - public.api.bsky.app and cdn.bsky.app, for handles and avatars
 - plc.directory, or a `did:web` account's domain, to find your PDS at login
 - typeahead.waow.tech, to suggest handles as you type them

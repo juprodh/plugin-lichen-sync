@@ -11,6 +11,8 @@ const pull: PullReport = {
 	deleted: [],
 	deletedCopies: [],
 	gone: [],
+	images: 0,
+	linkedImages: [],
 };
 
 const push: PushReport = {
@@ -21,6 +23,7 @@ const push: PushReport = {
 	pending: [],
 	taken: [],
 	refused: [],
+	images: [],
 	moved: [],
 	missing: [],
 	heldBack: [],

@@ -7,6 +7,7 @@ import {
 } from "@atcute/lexicons/syntax";
 import * as TID from "@atcute/tid";
 import type { RecordUri } from "@lichen-wiki/client/at-uri";
+import type { BlobRef } from "@lichen-wiki/client/blobs";
 import {
 	type CheckProblem,
 	checkNewNoteTitle,
@@ -25,8 +26,21 @@ import {
 import { canWrite, getNote, isSlugTaken } from "./appview.ts";
 import { titleFromPath } from "./filenames.ts";
 import { isNotePath } from "./folders.ts";
+import {
+	checkImage,
+	type ImageRefusal,
+	ImageUploader,
+	type Shrink,
+} from "./image-upload.ts";
+import {
+	type AddedImage,
+	type NoteFile,
+	NoteImages,
+	syncedNote,
+	uploadsOf,
+} from "./images.ts";
 import type { SyncedNote, WikiState } from "./sync-state.ts";
-import { readNote, type Vault } from "./vault.ts";
+import type { Vault } from "./vault.ts";
 import { pollUntil, type WaitOptions } from "./wait.ts";
 
 type HeadOutcome = "accepted" | "lost" | "timeout";
@@ -68,6 +82,8 @@ export interface PushReport {
 	readonly taken: readonly string[];
 	/** Ingest would drop them. */
 	readonly refused: readonly { path: string; problem: CheckProblem }[];
+	/** Their note stays as it is on Lichen until the image is put right. */
+	readonly images: readonly ImageRefusal[];
 	/** New paths of synced files renamed while the plugin was not watching. */
 	readonly moved: readonly string[];
 	/** Synced files no longer at their path, renamed or deleted. */
@@ -79,7 +95,9 @@ export interface PushReport {
 interface PlannedEdit {
 	readonly uri: ResourceUri;
 	readonly synced: SyncedNote;
+	/** With each of `images` as the file writes it, until it is uploaded. */
 	readonly content: string;
+	readonly images: readonly AddedImage[];
 }
 
 interface PlannedNote {
@@ -87,6 +105,7 @@ interface PlannedNote {
 	readonly title: string;
 	readonly slug: string;
 	readonly content: string;
+	readonly images: readonly AddedImage[];
 }
 
 /** What a push would write, read from the vault alone, with what it cannot write and why. */
@@ -100,6 +119,7 @@ export interface PushPlan {
 		path: string;
 	}[];
 	readonly refused: PushReport["refused"];
+	readonly images: PushReport["images"];
 	readonly missing: readonly string[];
 	readonly heldBack: readonly string[];
 }
@@ -111,6 +131,8 @@ interface PushRun {
 	readonly wiki: RecordUri;
 	readonly wait: WaitOptions;
 	readonly message: string | undefined;
+	readonly uploader: ImageUploader;
+	readonly uploads: Map<string, string>;
 	readonly state: Record<string, SyncedNote>;
 	/** Slugs this run created notes for: two files in different subfolders can share a name. */
 	readonly slugs: Set<string>;
@@ -121,7 +143,16 @@ export async function planPush(
 	vault: Vault,
 	folder: string,
 	known: WikiState,
+	/** Whether the push can shrink an image too large for Lichen. */
+	shrinks = false,
 ): Promise<PushPlan> {
+	const noteImages = new NoteImages(vault, folder, known, null);
+	const images: ImageRefusal[] = [];
+	const takesImages = async (path: string, file: NoteFile) => {
+		const refusals = await refusedImages(vault, path, file, shrinks);
+		images.push(...refusals);
+		return refusals.length === 0;
+	};
 	const edits: PlannedEdit[] = [];
 	const refused: PushReport["refused"][number][] = [];
 	const missing = new Map<ResourceUri, SyncedNote>();
@@ -129,22 +160,23 @@ export async function planPush(
 		ResourceUri,
 		SyncedNote,
 	][]) {
-		const content = await readNote(vault, synced.path);
-		if (content === null) missing.set(uri, synced);
-		else if (content !== synced.base) {
-			// Attachments come later, so a revision lists no blobs yet.
-			const problem = checkRevision(content, undefined, []);
+		const file = await noteImages.read(synced.path, synced.base);
+		if (file === null) missing.set(uri, synced);
+		else if (file.text !== synced.base || file.added.length > 0) {
+			const problem = checkRevision(file.text, undefined, []);
 			if (problem) refused.push({ path: synced.path, problem });
-			else edits.push({ uri, synced, content });
+			else if (await takesImages(synced.path, file)) {
+				edits.push({ uri, synced, content: file.text, images: file.added });
+			}
 		}
 	}
 
 	const syncedPaths = new Set(Object.values(known).map((note) => note.path));
-	const newFiles = new Map<string, string>();
+	const newFiles = new Map<string, NoteFile>();
 	for (const path of await vault.list(folder)) {
 		if (syncedPaths.has(path) || !isNotePath(folder, path)) continue;
-		const content = await readNote(vault, path);
-		if (content !== null) newFiles.set(path, content);
+		const file = await noteImages.read(path);
+		if (file !== null) newFiles.set(path, file);
 	}
 
 	const moves = matchMoves(missing, newFiles).map(([uri, path]) => {
@@ -156,7 +188,7 @@ export async function planPush(
 
 	const notes: PlannedNote[] = [];
 	const heldBack: string[] = [];
-	for (const [path, content] of newFiles) {
+	for (const [path, file] of newFiles) {
 		if (missing.size > 0) {
 			heldBack.push(path);
 			continue;
@@ -167,9 +199,12 @@ export async function planPush(
 			refused.push({ path, problem: titleCheck.problem });
 			continue;
 		}
-		const problem = checkRevision(content, undefined, []);
+		const { slug } = titleCheck;
+		const problem = checkRevision(file.text, undefined, []);
 		if (problem) refused.push({ path, problem });
-		else notes.push({ path, title, slug: titleCheck.slug, content });
+		else if (await takesImages(path, file)) {
+			notes.push({ path, title, slug, content: file.text, images: file.added });
+		}
 	}
 
 	return {
@@ -177,9 +212,28 @@ export async function planPush(
 		notes,
 		moves,
 		refused,
+		images,
 		missing: [...missing.values()].map((note) => note.path),
 		heldBack,
 	};
+}
+
+async function refusedImages(
+	vault: Vault,
+	path: string,
+	{ added, missing }: NoteFile,
+	shrinks: boolean,
+): Promise<ImageRefusal[]> {
+	const refusals = missing.map((image) => ({
+		path,
+		image,
+		reason: "No such image here.",
+	}));
+	for (const { path: image } of added) {
+		const reason = await checkImage(vault, image, shrinks);
+		if (reason) refusals.push({ path, image, reason });
+	}
+	return refusals;
 }
 
 /** Edits become revisions on their notes' heads, and new files become notes. */
@@ -191,6 +245,7 @@ export async function applyPush(
 	known: WikiState,
 	plan: PushPlan,
 	wait: WaitOptions,
+	{ vault, shrink }: { vault: Vault; shrink?: Shrink },
 	typedMessage?: string,
 ): Promise<{ state: WikiState; report: PushReport }> {
 	if (!(await canWrite(appview, wiki, author))) {
@@ -209,6 +264,8 @@ export async function applyPush(
 		wiki: recordUri(wiki),
 		wait,
 		message,
+		uploader: new ImageUploader(vault, pds, author, wiki, shrink),
+		uploads: uploadsOf(known),
 		state: { ...known },
 		slugs: new Set(),
 		report: {
@@ -219,6 +276,7 @@ export async function applyPush(
 			pending: [],
 			taken: [],
 			refused: [...plan.refused],
+			images: [...plan.images],
 			moved: plan.moves.map((move) => move.path),
 			missing: [...plan.missing],
 			heldBack: [...plan.heldBack],
@@ -237,7 +295,7 @@ export async function applyPush(
 // looser could bind a file to the wrong note.
 function matchMoves(
 	missing: ReadonlyMap<ResourceUri, SyncedNote>,
-	newFiles: ReadonlyMap<string, string>,
+	newFiles: ReadonlyMap<string, NoteFile>,
 ): [ResourceUri, string][] {
 	const count = (texts: Iterable<string>) => {
 		const counts = new Map<string, number>();
@@ -245,20 +303,20 @@ function matchMoves(
 		return counts;
 	};
 	const missingTexts = count([...missing.values()].map((note) => note.base));
-	const newTexts = count(newFiles.values());
+	const newTexts = count([...newFiles.values()].map((file) => file.text));
 	const unique = (text: string) =>
 		missingTexts.get(text) === 1 && newTexts.get(text) === 1;
 
 	return [...missing].flatMap(([uri, note]) => {
 		if (!unique(note.base)) return [];
-		const path = [...newFiles].find(([, text]) => text === note.base)?.[0];
+		const path = [...newFiles].find(([, file]) => file.text === note.base)?.[0];
 		return path === undefined ? [] : [[uri, path] as [ResourceUri, string]];
 	});
 }
 
 async function pushEdit(
 	run: PushRun,
-	{ uri, synced, content }: PlannedEdit,
+	{ uri, synced, ...planned }: PlannedEdit,
 ): Promise<void> {
 	const current = await getNote(run.appview, uri);
 	// Deleted since the pull, which the next pull settles.
@@ -267,6 +325,10 @@ async function pushEdit(
 		return;
 	}
 
+	const uploaded = await uploadImages(run, synced.path, planned);
+	if (!uploaded) return;
+	const { content, blobs } = uploaded;
+
 	const noteRef = recordUri(uri);
 	const createdAt = new Date().toISOString();
 	const revision = revisionWrite(run.author, TID.now(), {
@@ -274,6 +336,7 @@ async function pushEdit(
 		parentRevision: recordUri(current.latestRevisionUri),
 		diff: createDiff(current.content, content),
 		message: run.message,
+		blobs,
 		createdAt,
 	});
 	await putRecord(run.pds, revision);
@@ -299,12 +362,15 @@ async function pushEdit(
 
 async function createNote(
 	run: PushRun,
-	{ path, title, slug, content }: PlannedNote,
+	{ path, title, slug, ...planned }: PlannedNote,
 ): Promise<void> {
 	if (run.slugs.has(slug) || (await isSlugTaken(run.appview, run.wiki, slug))) {
 		run.report.taken.push(path);
 		return;
 	}
+	const uploaded = await uploadImages(run, path, planned);
+	if (!uploaded) return;
+	const { content, blobs } = uploaded;
 	run.slugs.add(slug);
 
 	const writes = newNoteWrites(run.author, {
@@ -313,6 +379,7 @@ async function createNote(
 		title,
 		content,
 		message: run.message,
+		blobs,
 		createdAt: new Date().toISOString(),
 	});
 	await applyCreates(run.pds, [writes.note, writes.revision]);
@@ -325,6 +392,31 @@ async function createNote(
 		parent: null,
 		snapshot: writes.snapshot,
 	});
+}
+
+/** The note's text and blobs once its images are uploaded, or null with the reason reported. */
+async function uploadImages(
+	run: PushRun,
+	path: string,
+	planned: Pick<PlannedEdit, "content" | "images">,
+): Promise<{ content: string; blobs: BlobRef[] } | null> {
+	const result = await run.uploader.upload(
+		path,
+		planned.content,
+		planned.images,
+	);
+	if ("refusal" in result) {
+		run.report.images.push(result.refusal);
+		return null;
+	}
+	const { content, blobs, uploads } = result;
+	const problem = checkRevision(content, run.message, blobs);
+	if (problem) {
+		run.report.refused.push({ path, problem });
+		return null;
+	}
+	for (const [id, url] of uploads) run.uploads.set(id, url);
+	return { content, blobs };
 }
 
 interface Written {
@@ -350,7 +442,7 @@ async function settle(run: PushRun, written: Written): Promise<void> {
 		run.report[outcome === "lost" ? "lost" : "pending"].push(path);
 		return;
 	}
-	run.state[uri] = { path, head: revision.uri, base: written.content };
+	run.state[uri] = syncedNote(path, revision.uri, written.content, run.uploads);
 	run.report[written.kind].push(path);
 	await writeSnapshot(run.pds, written.snapshot);
 }

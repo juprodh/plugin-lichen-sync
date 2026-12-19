@@ -91,7 +91,9 @@ export class SettingsTab extends PluginSettingTab {
 			setting.nameEl.addClass("lichen-sync-account");
 			if (!this.host.readsPrivateWikis()) {
 				setting
-					.setDesc("Log in again to sync the private wikis you belong to.")
+					.setDesc(
+						"Log in again to sync images and the private wikis you belong to.",
+					)
 					.addButton((button) =>
 						button.setButtonText("Log in again").onClick(async () => {
 							await this.host.signIn(account);

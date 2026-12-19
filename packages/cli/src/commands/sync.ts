@@ -7,6 +7,7 @@ import { revisionMessage } from "@lichen-wiki/client/fields";
 import { describeProblem } from "@lichen-wiki/client/problems";
 import { getNote, getWiki, listNotes } from "@lichen-wiki/sync/appview";
 import { bareActor } from "@lichen-wiki/sync/identity";
+import { unusedImages } from "@lichen-wiki/sync/images";
 import { plural } from "@lichen-wiki/sync/plural";
 import type { PullReport } from "@lichen-wiki/sync/pull";
 import { pullWiki } from "@lichen-wiki/sync/pull";
@@ -17,6 +18,7 @@ import {
 	planPush,
 } from "@lichen-wiki/sync/push";
 import type { WikiState } from "@lichen-wiki/sync/sync-state";
+import type { Vault } from "@lichen-wiki/sync/vault";
 import { parseWikiRef, yourWikis } from "@lichen-wiki/sync/wiki-search";
 import { type Account, savedAccount } from "../account.ts";
 import { askUntil } from "../ask-until.ts";
@@ -55,6 +57,8 @@ interface Outcome {
 	readonly pulled: PullReport;
 	readonly pushed: PushReport;
 	readonly blocked: Blocked | null;
+	/** Images brought in by a sync that no note shows any more. */
+	readonly unused: readonly string[];
 }
 
 export const sync: Command = {
@@ -121,7 +125,10 @@ export async function syncFolder(
 		wiki,
 		FOLDER,
 		known,
-		(count) => out.progress(`Reading notes ${count}${total}`),
+		{
+			onRead: (count) => out.progress(`Reading notes ${count}${total}`),
+			bringsImages: !preview,
+		},
 	);
 	if (!preview) await writeFolderLink(root, { wiki, notes: state });
 
@@ -132,13 +139,30 @@ export async function syncFolder(
 			? unpublished(plan)
 			: preview
 				? await previewPush(context, wiki, plan)
-				: await publish(context, plan, { account, view, root, state, message });
+				: await publish(context, plan, {
+						account,
+						view,
+						root,
+						vault,
+						state,
+						message,
+					});
 
-	const outcome = { pulled, pushed, blocked };
+	const unused = preview ? [] : await unusedSince(root, vault, known);
+	const outcome = { pulled, pushed, blocked, unused };
 	const link = await missingLink(context, view, state, pushed.missing);
 	const matches = showOutcome(context, outcome, view, { preview, plan, link });
 	out.data({ wiki, folder: root, ...outcome, matches });
 	return matches ? 0 : 1;
+}
+
+async function unusedSince(
+	root: string,
+	vault: Vault,
+	before: WikiState,
+): Promise<string[]> {
+	const after = (await findLinkedFolder(root))?.link.notes ?? before;
+	return unusedImages(vault, FOLDER, before, after);
 }
 
 /** The wiki as a heading, then the folder and what the account may do there. */
@@ -253,12 +277,13 @@ async function publish(
 		account: Account;
 		view: WikiView;
 		root: string;
+		vault: Vault;
 		state: WikiState;
 		message: string | boolean | undefined;
 	},
 ): Promise<PushReport> {
 	const { out, ask } = context;
-	const { account, view, root, state } = push;
+	const { account, view, root, vault, state } = push;
 	if (ask && push.message === undefined) {
 		out.note("To sync to Lichen:");
 		showPlan((row) => out.note(`  ${row}`), plan);
@@ -275,6 +300,7 @@ async function publish(
 		state,
 		plan,
 		{ sleep },
+		{ vault },
 		message,
 	);
 	await writeFolderLink(root, { wiki: view.uri, notes: result.state });
@@ -291,6 +317,7 @@ function unpublished(plan: PushPlan): PushReport {
 		taken: [],
 		moved: [],
 		refused: plan.refused,
+		images: plan.images,
 		missing: plan.missing,
 		heldBack: plan.heldBack,
 	};
@@ -454,7 +481,7 @@ function showPlan(
 /** Returns whether the folder and the wiki match. */
 function showOutcome(
 	{ out, self }: Context,
-	{ pulled, pushed, blocked }: Outcome,
+	{ pulled, pushed, blocked, unused }: Outcome,
 	view: WikiView,
 	{ preview, plan, link }: { preview: boolean; plan: PushPlan; link: string },
 ): boolean {
@@ -468,6 +495,7 @@ function showOutcome(
 		row("from", "↓", `${path} (merged with your edits)`);
 	for (const path of pulled.deleted)
 		row("removed", "✗", `${path} (deleted on Lichen)`);
+	if (pulled.images > 0) row("from", "↓", countImages(pulled.images));
 	if (preview || blocked) {
 		showPlan((text) => out.line(text), plan, pushed.taken);
 	} else {
@@ -487,6 +515,17 @@ function showOutcome(
 	for (const { path, problem } of pushed.refused) {
 		row("removed", "✗", `${path}: ${describeProblem(problem, "en")}`);
 	}
+	for (const { path, image, reason } of pushed.images) {
+		row("removed", "✗", `${path}: ${image}: ${reason}`);
+	}
+	for (const path of unused) {
+		out.line(
+			notice(
+				"hint",
+				`No note shows ${path} any more, delete it if you don't need it`,
+			),
+		);
+	}
 	if (blocked) out.line(notice("warning", blocked.message));
 
 	const brought = [
@@ -501,10 +540,14 @@ function showOutcome(
 	const left =
 		kinds.flatMap(({ lines }) => lines).length +
 		pushed.refused.length +
+		pushed.images.length +
 		(blocked?.paths.length ?? 0);
 	const label = out.link(viewRef(view), viewLink(view));
-	if (preview && brought + left + plannedPaths(plan).length > 0) {
-		out.line(wouldDo(brought, sent, left));
+	if (
+		preview &&
+		brought + pulled.images + left + plannedPaths(plan).length > 0
+	) {
+		out.line(wouldDo(brought, pulled.images, sent, left));
 		return false;
 	}
 
@@ -520,9 +563,15 @@ function showOutcome(
 	return matches;
 }
 
-function wouldDo(brought: number, sent: number, left: number): string {
+function wouldDo(
+	brought: number,
+	images: number,
+	sent: number,
+	left: number,
+): string {
 	const steps = [
 		...(brought > 0 ? [`${countNotes(brought)} from Lichen`] : []),
+		...(images > 0 ? [`${countImages(images)} from Lichen`] : []),
 		...(sent > 0 ? [`${countNotes(sent)} to Lichen`] : []),
 	];
 	const would =
@@ -549,6 +598,10 @@ function plannedPaths(plan: PushPlan): string[] {
 
 function countNotes(count: number): string {
 	return `${count} ${plural("note", count)}`;
+}
+
+function countImages(count: number): string {
+	return `${count} ${plural("image", count)}`;
 }
 
 function viewRef({ did, ...view }: WikiView): string {

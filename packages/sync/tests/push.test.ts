@@ -60,6 +60,7 @@ function push(
 			state,
 			plan,
 			noWait,
+			{ vault },
 			message,
 		),
 	);

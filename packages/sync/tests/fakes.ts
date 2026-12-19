@@ -1,3 +1,4 @@
+import { basename, dirname, join } from "node:path/posix";
 import { Client } from "@atcute/client";
 import * as v from "@atcute/lexicons/validations";
 import { applyDiff } from "@lichen-wiki/client/diff";
@@ -8,6 +9,7 @@ import {
 	WikiLichenNoteSnapshot,
 	WikiLichenWiki,
 } from "@lichen-wiki/client/lexicons/index";
+import { imageId } from "../src/images.ts";
 import type { Vault } from "../src/vault.ts";
 
 export const OWNER = "did:plc:owner";
@@ -57,7 +59,11 @@ const STAMP = "2026-11-16T00:00:00.000Z";
 /** Serves the read queries over `notes`, which tests may change between calls. */
 export function fakeAppview(
 	notes: FakeNote[],
-	{ editors = [] as string[], wiki = WIKI as string } = {},
+	{
+		editors = [] as string[],
+		wiki = WIKI as string,
+		images = new Map<string, Uint8Array>(),
+	} = {},
 ) {
 	const fetched: string[] = [];
 	const client = new Client({
@@ -125,6 +131,16 @@ export function fakeAppview(
 								...(note.deleted ? { status: "deleted" } : {}),
 							})),
 					});
+				case "/xrpc/wiki.lichen.getBlob": {
+					fetched.push(param("cid"));
+					const bytes = images.get(param("cid"));
+					if (!bytes || param("wiki") !== wiki) {
+						return json({ error: "NotFound" }, 400);
+					}
+					return new Response(Uint8Array.from(bytes), {
+						headers: { "content-type": "image/png" },
+					});
+				}
 				case "/xrpc/wiki.lichen.getNote": {
 					fetched.push(param("uri") || param("slug"));
 					const note = notes.find((n) =>
@@ -236,8 +252,9 @@ interface PdsRecord {
  */
 export function fakePds(
 	notes: FakeNote[],
-	{ ingest = true, servesSpaces = true } = {},
+	{ ingest = true, servesSpaces = true, takesImages = true } = {},
 ) {
+	const images = new Map<string, Uint8Array>();
 	const records: PdsRecord[] = [];
 	const opened = new Map<string, unknown>();
 
@@ -326,6 +343,23 @@ export function fakePds(
 					handleIsCorrect: false,
 				});
 			}
+			if (pathname.startsWith("/xrpc/com.atproto.repo.uploadBlob")) {
+				if (!takesImages) return json({ error: "ScopeMissingError" }, 403);
+				const bytes = new Uint8Array(
+					await new Response(init.body).arrayBuffer(),
+				);
+				const cid = await imageId(bytes);
+				images.set(cid, bytes);
+				const mimeType = new Headers(init.headers).get("content-type");
+				return json({
+					blob: {
+						$type: "blob",
+						ref: { $link: cid },
+						mimeType,
+						size: bytes.length,
+					},
+				});
+			}
 			const input = JSON.parse(String(init.body));
 			if (
 				servesSpaces &&
@@ -369,18 +403,54 @@ export function fakePds(
 			return json({ error: "MethodNotImplemented" }, 501);
 		},
 	});
-	return { client, records, opened };
+	return { client, records, opened, images };
 }
 
-export function memoryVault(files: Record<string, string> = {}) {
+/** A 1 × 1 PNG, told apart from another by its `seed` and carrying a text chunk when it has `metadata`. */
+export function png(seed: number, metadata = ""): Uint8Array<ArrayBuffer> {
+	const chunk = (type: string, data: number[]) => [
+		...[0, 0, 0, data.length],
+		...[...type].map((char) => char.charCodeAt(0)),
+		...data,
+		...[0, 0, 0, 0],
+	];
+	return Uint8Array.of(
+		...[137, 80, 78, 71, 13, 10, 26, 10],
+		...chunk("IHDR", [0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0, 0, 0]),
+		...(metadata
+			? chunk(
+					"tEXt",
+					[...metadata].map((char) => char.charCodeAt(0)),
+				)
+			: []),
+		...chunk("IDAT", [seed]),
+		...chunk("IEND", []),
+	);
+}
+
+export function memoryVault(
+	files: Record<string, string> = {},
+	images = new Map<string, Uint8Array>(),
+) {
 	const store = new Map(Object.entries(files));
 	const vault: Vault = {
 		read: async (path) => store.get(path) ?? null,
 		write: async (path, content) => {
 			store.set(path, content);
 		},
+		readBytes: async (path) => images.get(path) ?? null,
+		writeBytes: async (path, bytes) => {
+			images.set(path, bytes);
+		},
+		find: async (target, from) => {
+			const path = join(dirname(from), target);
+			if (images.has(path)) return path;
+			const named = (file: string) => basename(file) === basename(target);
+			return [...images.keys()].find(named) ?? null;
+		},
 		remove: async (path) => {
 			store.delete(path);
+			images.delete(path);
 		},
 		list: async (folder) =>
 			[...store.keys()].filter(
@@ -388,5 +458,5 @@ export function memoryVault(files: Record<string, string> = {}) {
 					path.startsWith(folder ? `${folder}/` : "") && path.endsWith(".md"),
 			),
 	};
-	return { vault, files: store };
+	return { vault, files: store, images };
 }

@@ -10,11 +10,14 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { blobUrl } from "@lichen-wiki/client/blobs";
+import { imageId } from "@lichen-wiki/sync/images";
 import {
 	fakeAppview,
 	fakeNote,
 	fakePds,
 	OWNER,
+	png,
 	revisionUri,
 	SPACE_WIKI,
 	WIKI,
@@ -27,12 +30,14 @@ async function setUp({
 	signedIn = true,
 	editor = true,
 	wiki = WIKI as string,
+	images = new Map<string, Uint8Array>(),
 } = {}) {
 	const notes = [fakeNote("a"), fakeNote("b")];
 	const pds = fakePds(notes);
 	const appview = fakeAppview(notes, {
 		editors: editor ? [OWNER] : [],
 		wiki,
+		images,
 	});
 	const folder = await mkdtemp(join(tmpdir(), "lichen-folder-"));
 	const env = signedIn
@@ -53,7 +58,8 @@ async function setUp({
 	const file = (path: string) => readFile(join(folder, path), "utf8");
 	const revisions = () =>
 		pds.records.filter((r) => r.collection === "wiki.lichen.noteRevision");
-	return { folder, sync, status, file, revisions, notes };
+	const restore = run("restore");
+	return { folder, sync, status, restore, file, revisions, notes, pds };
 }
 
 test("links a folder to the wiki it names, bringing in its notes", async () => {
@@ -423,4 +429,92 @@ test("quotes a file's name in a command to paste, whatever its title holds", asy
 	const { stdout } = await sync([]);
 
 	expect(stdout).toContain("lichen restore 'It'\\''s $(touch pwned).md'\n");
+});
+
+test("brings in the images of notes, after status counts them, and links them offline once deleted", async () => {
+	const photo = png(1);
+	const cid = await imageId(photo);
+	const { folder, sync, status, restore, file, notes, revisions } = await setUp(
+		{ images: new Map([[cid, photo]]) },
+	);
+	await sync([WIKI_REF]);
+	notes[0] = fakeNote("a", {
+		content: `![moss](${blobUrl(OWNER, cid)})`,
+		head: revisionUri("a-2"),
+	});
+
+	const preview = await status([]);
+	expect(preview.code).toBe(1);
+	expect(preview.stdout).toContain(
+		"1 note from Lichen and 1 image from Lichen",
+	);
+	expect(readdir(join(folder, "attachments"))).rejects.toThrow();
+
+	const { code, stdout } = await sync([]);
+	expect(code).toBe(0);
+	expect(stdout).toContain("↓ 1 image");
+	expect(await file("a.md")).toBe(`![moss](attachments/${cid}.png)`);
+	expect(
+		new Uint8Array(await readFile(join(folder, "attachments", `${cid}.png`))),
+	).toEqual(photo);
+	expect((await status([])).code).toBe(0);
+
+	await rm(join(folder, "a.md"));
+	await restore([]);
+	expect(await file("a.md")).toBe(`![moss](attachments/${cid}.png)`);
+	await rm(join(folder, "a.md"));
+	await rm(join(folder, "attachments"), { recursive: true });
+	await restore([]);
+	expect(await file("a.md")).toBe(
+		`![moss](https://lichen.wiki${blobUrl(OWNER, cid)})`,
+	);
+	expect((await sync([])).code).toBe(0);
+	expect(await file("a.md")).toBe(`![moss](attachments/${cid}.png)`);
+	expect(revisions()).toEqual([]);
+
+	await writeFile(join(folder, "a.md"), "no image");
+	expect((await sync([])).stdout).toContain(
+		`No note shows attachments/${cid}.png any more`,
+	);
+	expect(await readdir(join(folder, "attachments"))).toEqual([`${cid}.png`]);
+});
+
+test("uploads the images a file shows, by path or by name, and none from outside the folder", async () => {
+	const { folder, sync, file, notes, pds } = await setUp();
+	await sync([WIKI_REF]);
+	await mkdir(join(folder, "drafts"));
+	await mkdir(join(folder, "pictures"));
+	await writeFile(join(folder, "pictures", "one moss.png"), png(1));
+	await writeFile(join(folder, "pictures", "two.png"), png(2));
+	const text = "![one](../pictures/one%20moss.png) ![[two.png|200]]";
+	await writeFile(join(folder, "drafts", "c.md"), text);
+
+	expect((await sync([])).code).toBe(0);
+	expect(pds.images.size).toBe(2);
+	expect(notes.find((note) => note.title === "c")?.content).toBe(
+		`![one](${blobUrl(OWNER, await imageId(png(1)))}) ![two|200](${blobUrl(OWNER, await imageId(png(2)))})`,
+	);
+	expect(await file("drafts/c.md")).toBe(text);
+
+	const outside = `${folder}-secret.png`;
+	await writeFile(outside, png(3));
+	await writeFile(
+		join(folder, "a.md"),
+		`![x](../${outside.slice(outside.lastIndexOf("/") + 1)})`,
+	);
+	const { code, stdout } = await sync([]);
+	expect(code).toBe(1);
+	expect(stdout).toContain("No such image here");
+	expect(pds.images.size).toBe(2);
+});
+
+test("reads a folder linked before it kept uploaded images", async () => {
+	const { folder, sync, file } = await setUp();
+	await sync([WIKI_REF]);
+	const state = JSON.parse(await file(".lichen/state.json"));
+	await writeFile(
+		join(folder, ".lichen", "state.json"),
+		JSON.stringify({ ...state, version: 1 }),
+	);
+	expect((await sync([])).code).toBe(0);
 });

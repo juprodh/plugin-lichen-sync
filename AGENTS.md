@@ -40,12 +40,15 @@ tests/            mirrors src/core/, as packages/sync/tests/ mirrors packages/sy
 
 ## Rules
 
-- Every record rule comes from `@lichen-wiki/client`, so the plugin and the CLI write what ingest keeps. Typed text takes its shape there too, as on lichen.wiki: a description (`wikiDescription`), an edit message (`revisionMessage`), a note's line endings (`readNote` in `packages/sync/src/vault.ts`). Neither adds a check or a shape of its own.
+- Every record rule comes from `@lichen-wiki/client`, so the plugin and the CLI write what ingest keeps. Typed text takes its shape there too, as on lichen.wiki: a description (`wikiDescription`), an edit message (`revisionMessage`), a note's line endings (`NoteImages.read` in `packages/sync/src/images.ts`). Neither adds a check or a shape of its own.
 - A synced folder names files as a lichen.wiki export does, through `@lichen-wiki/client/filenames`.
 - The plugin and the CLI word a refusal, derive a new wiki's address and list languages through `@lichen-wiki/client` (`problems`, `check`, `languages`), as lichen.wiki does.
 - A pull never loses a local edit: it merges the remote change in, and when the two overlap it writes the local text to a copy in `<wiki> (conflicts)/`. Merging matches exact context only.
 - A note deleted on lichen.wiki (`listNotes` with `includeDeleted`) leaves the folder and the sync state: its file goes to the host's trash, or to a copy in `<wiki> (conflicts)/` when edited here. A note no longer listed at all keeps both, reported, since a wiki made private lists nothing.
-- Every markdown file in a wiki's folder or its subfolders is a note, so a push creates a note from a new one; nothing else the plugin writes goes there. A whole-vault wiki keeps its conflict copies in `Lichen conflicts/`, which it leaves out.
+- Every markdown file in a wiki's folder or its subfolders is a note, so a push creates a note from a new one; the images it shows, in `attachments/`, are the only other thing a sync writes there. A whole-vault wiki keeps its conflict copies in `Lichen conflicts/`, which it leaves out.
+- Notes are compared, merged and stored in sync state with images at their `/blob/…` address; only `NoteImages` (`packages/sync/src/images.ts`) reads and writes a note file, so an image's local link never counts as an edit.
+- An image is uploaded only when its link was added here: text from Lichen can name a local file, and must never send it.
+- A note whose image can't be uploaded waits whole, with the reason in the report.
 - A renamed file stays its note: the plugin follows vault renames, and a push creates no note while a synced file is missing.
 - A push writes only on the head it last synced; a moved head waits for a pull to merge it. It never retracts a revision, since a head that moved past it reads the same as one that lost.
 - Sync state lives in the plugin's data, or in a CLI folder's `.lichen/state.json`, never in a note's frontmatter.

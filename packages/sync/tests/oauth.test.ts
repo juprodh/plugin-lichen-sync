@@ -37,7 +37,7 @@ function oauthWith(sessions: Sessions = {}, signIns: PendingSignIns = {}) {
 	return { oauth: lichenOAuth(stores), ...stores };
 }
 
-test("the client is the one lichen.wiki hosts, asking for Lichen's permission set and tokens to read private wikis", () => {
+test("the client is the one lichen.wiki hosts, asking for Lichen's permission set, image uploads and tokens to read private wikis", () => {
 	const { client_id, redirect_uris, scope } = oauthWith().oauth.metadata;
 	expect(client_id).toBe(
 		"https://lichen.wiki/oauth/lichen-sync/client-metadata.json",
@@ -46,7 +46,7 @@ test("the client is the one lichen.wiki hosts, asking for Lichen's permission se
 		"https://lichen.wiki/oauth/lichen-sync/callback",
 	]);
 	expect(scope).toBe(
-		"atproto include:wiki.lichen.permissions rpc?aud=did:web:lichen.wiki%23lichen_appview&lxm=wiki.lichen.getWiki&lxm=wiki.lichen.getNote&lxm=wiki.lichen.listNotes&lxm=wiki.lichen.listWikis&lxm=wiki.lichen.searchWikis",
+		"atproto include:wiki.lichen.permissions blob:image/* rpc?aud=did:web:lichen.wiki%23lichen_appview&lxm=wiki.lichen.getWiki&lxm=wiki.lichen.getNote&lxm=wiki.lichen.getBlob&lxm=wiki.lichen.listNotes&lxm=wiki.lichen.listWikis&lxm=wiki.lichen.searchWikis",
 	);
 });
 
@@ -99,6 +99,7 @@ describe("grantsTokenReads", () => {
 		const methods = [
 			"getWiki",
 			"getNote",
+			"getBlob",
 			"listNotes",
 			"listWikis",
 			"searchWikis",

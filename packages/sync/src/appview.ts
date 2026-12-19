@@ -7,6 +7,7 @@ import {
 } from "@atcute/client";
 import type { Did, Nsid, ResourceUri } from "@atcute/lexicons/syntax";
 import {
+	WikiLichenGetBlob,
 	WikiLichenGetNote,
 	WikiLichenGetWiki,
 	WikiLichenListNotes,
@@ -193,4 +194,18 @@ export async function getNote(appview: Client, uri: ResourceUri) {
 		}
 		throw err;
 	}
+}
+
+/** The bytes of an image the wiki's notes show. */
+export function getImage(
+	appview: Client,
+	wiki: ResourceUri,
+	{ did, cid }: { did: string; cid: string },
+): Promise<Uint8Array> {
+	return ok(
+		appview.call(WikiLichenGetBlob, {
+			params: { wiki, did: did as Did, cid: cid },
+			as: "bytes",
+		}),
+	);
 }

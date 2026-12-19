@@ -9,6 +9,7 @@ import { SYNC_PLUGIN_PROTOCOL_ACTION } from "@lichen-wiki/client/sync-plugin-oau
 import { canWrite, lichenAppview } from "@lichen-wiki/sync/appview";
 import { conflictsFolder, isNotePath } from "@lichen-wiki/sync/folders";
 import { bareActor } from "@lichen-wiki/sync/identity";
+import { unusedImages } from "@lichen-wiki/sync/images";
 import {
 	createWiki,
 	type NewWikiFields,
@@ -63,6 +64,7 @@ import { type AddWikiHost, openAddWiki } from "./add-wiki.ts";
 import { addLichenIcon, LICHEN_ICON } from "./icon.ts";
 import { vaultSecret } from "./secrets.ts";
 import { SettingsTab } from "./settings-tab.ts";
+import { shrink } from "./shrink.ts";
 import { sleep } from "./sleep.ts";
 import { hostVault } from "./vault.ts";
 
@@ -407,6 +409,7 @@ export class LichenSyncPlugin extends Plugin {
 		const wiki = findWiki(this.data.settings.wikis, uri);
 		if (!wiki) return;
 		const label = wikiLabel(wiki);
+		const before = this.data.sync[uri] ?? {};
 		try {
 			const pulled = await this.followingRenames(uri, (vault, folder, known) =>
 				pullWiki(this.appview, vault, uri, folder, known),
@@ -429,8 +432,9 @@ export class LichenSyncPlugin extends Plugin {
 							did,
 							uri,
 							known,
-							await planPush(vault, folder, known),
+							await planPush(vault, folder, known, true),
 							{ sleep },
+							{ vault, shrink },
 						),
 				);
 				if (result) {
@@ -438,9 +442,23 @@ export class LichenSyncPlugin extends Plugin {
 					pushed = result.report;
 				}
 			}
+			await this.removeUnusedImages(uri, before);
 			new Notice(describeSync(label, pulled.report, pushed));
 		} catch (err) {
 			new Notice(`Lichen Sync: syncing ${label} failed. ${reasonOf(err)}`);
+		}
+	}
+
+	private async removeUnusedImages(
+		uri: ResourceUri,
+		before: WikiState,
+	): Promise<void> {
+		const wiki = findWiki(this.data.settings.wikis, uri);
+		if (!wiki) return;
+		const vault = hostVault(this.app);
+		const after = this.data.sync[uri] ?? {};
+		for (const path of await unusedImages(vault, wiki.folder, before, after)) {
+			await vault.remove(path);
 		}
 	}
 

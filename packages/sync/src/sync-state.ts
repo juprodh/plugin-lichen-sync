@@ -1,4 +1,5 @@
 import { isWithin } from "./folders.ts";
+import { siteImages } from "./images.ts";
 import { asRecord, stringField } from "./json.ts";
 
 /** What the last sync left for one note, to tell a remote change from a local one. */
@@ -8,6 +9,8 @@ export interface SyncedNote {
 	readonly head: string;
 	/** The note's text at that head: a file that differs was edited here, and a merge starts from it. */
 	readonly base: string;
+	/** The image files uploaded under another id than their own, their metadata out: each file's id and its address in `base`. */
+	readonly uploads?: Readonly<Record<string, string>>;
 }
 
 /** Keyed by note at-uri. */
@@ -59,7 +62,17 @@ export function parseSyncState(data: unknown): SyncState {
 			const path = stringField(raw, "path");
 			const head = stringField(raw, "head");
 			if (path && head && typeof raw["base"] === "string") {
-				parsed[note] = { path, head, base: raw["base"] };
+				const uploads = Object.entries(asRecord(raw["uploads"])).filter(
+					(entry): entry is [string, string] => typeof entry[1] === "string",
+				);
+				parsed[note] = {
+					path,
+					head,
+					base: siteImages(raw["base"]),
+					...(uploads.length > 0
+						? { uploads: Object.fromEntries(uploads) }
+						: {}),
+				};
 			}
 		}
 		wikis[wiki] = parsed;

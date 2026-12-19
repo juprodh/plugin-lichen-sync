@@ -16,6 +16,7 @@ It needs Node 22.13 or later.
 
 - Public wikis need no login.
 - When the same lines changed on both sides, the note takes Lichen's version and yours is kept in `Lichen conflicts/`.
+- Images come into `attachments/`, and the ones you add to a note go to Lichen, without their location and other metadata, up to 2 MB each.
 - Deleting a file keeps its note on Lichen. `lichen restore` brings the file back.
 
 Run `lichen --help` for every command, and `lichen <command> --help` for its options and examples. For scripts and agents, every command takes `--json`.

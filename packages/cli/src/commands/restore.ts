@@ -1,4 +1,5 @@
 import { relative, resolve, sep } from "node:path";
+import { NoteImages } from "@lichen-wiki/sync/images";
 import { planPush } from "@lichen-wiki/sync/push";
 import type { Command } from "../command.ts";
 import { CliError } from "../errors.ts";
@@ -52,8 +53,10 @@ those you name, or all of them. It leaves the files you still have alone.`,
 				? [...new Set(named)]
 				: (await planPush(vault, "", link.notes)).missing;
 
+		// Offline: an image that is gone too links to lichen.wiki until the next sync.
+		const images = new NoteImages(vault, "", link.notes, null);
 		for (const path of paths) {
-			await vault.write(path, lastSynced.get(path) as string);
+			await images.write(path, lastSynced.get(path) as string);
 			out.line(`${paint("ok", "✓")} Restored ${path}`);
 		}
 		if (paths.length === 0) out.line("No deleted files to restore");
