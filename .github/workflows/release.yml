@@ -23,11 +23,13 @@ jobs:
           version=$(jq -r .version manifest.json)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if gh release view "$version" > /dev/null 2>&1; then echo "new=false"; else echo "new=true"; fi >> "$GITHUB_OUTPUT"
-      # The flake's Bun, as in development and Tangled's CI, so the build reproduces anywhere.
+      # The latest Bun, not the flake's: Obsidian's review seems to rebuild main.js with it, then compares the bytes.
       - if: steps.version.outputs.new == 'true'
-        uses: cachix/install-nix-action@v32
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
       - if: steps.version.outputs.new == 'true'
-        run: nix develop path:. -c sh -c 'bun install --frozen-lockfile && bun run build'
+        run: bun install --frozen-lockfile && bun run build
       - if: steps.version.outputs.new == 'true'
         uses: actions/attest-build-provenance@v4
         with:
