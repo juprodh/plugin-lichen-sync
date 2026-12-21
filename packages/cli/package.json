@@ -1,6 +1,6 @@
 {
 	"name": "lichen-wiki",
-	"version": "0.1.2",
+	"version": "0.2.0",
 	"description": "Sync and explore Lichen wikis from your terminal.",
 	"type": "module",
 	"license": "MIT",
