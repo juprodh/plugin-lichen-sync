@@ -158,7 +158,7 @@ export function openBrowser(url: URL): void {
 			: process.platform === "win32"
 				? ["rundll32", "url.dll,FileProtocolHandler", url.href]
 				: ["xdg-open", url.href];
-	spawn(command as string, args, { stdio: "ignore", detached: true })
+	spawn(command, args, { stdio: "ignore", detached: true })
 		.on("error", () => {})
 		.unref();
 }
