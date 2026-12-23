@@ -54,7 +54,7 @@ function world(
 			[uri]: JSON.parse(JSON.stringify(pulled.state)),
 		});
 		state = kept[uri] ?? {};
-		const plan = await planPush(vault, "notes", state, !!shrink);
+		const plan = await planPush(vault, "notes", state, Boolean(shrink));
 		const pushed = await applyPush(
 			appview.client,
 			pds.client,
@@ -279,7 +279,7 @@ describe("images added here", () => {
 		const { pushed } = await sync();
 		expect(pushed.created).toEqual(["notes/a.md", "notes/b.md"]);
 		expect(pds.images.size).toBe(1);
-		expect(revisions().map((r) => r.record.blobs.length)).toEqual([1, 1]);
+		expect(revisions().map((r) => r.record.blobs?.length)).toEqual([1, 1]);
 	});
 
 	test("of a private wiki go to its own address", async () => {

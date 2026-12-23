@@ -42,5 +42,5 @@ export interface Command {
 	readonly options: Options;
 	readonly examples: readonly (readonly [args: string, what: string])[];
 	/** The exit code: 0, or 1 when a sync leaves the folder and the wiki apart. A command that cannot run throws. */
-	run(context: Context, args: Parsed): Promise<0 | 1>;
+	run: (context: Context, args: Parsed) => Promise<0 | 1>;
 }

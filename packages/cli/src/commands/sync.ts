@@ -172,11 +172,11 @@ function showHeader(
 	root: string,
 	account: Account | null,
 ): void {
-	const access = !account
-		? "log in to edit"
-		: view.viewer?.canWrite
+	const access = account
+		? view.viewer?.canWrite
 			? "can edit"
-			: "can read";
+			: "can read"
+		: "log in to edit";
 	const home = homedir() + sep;
 	const field = (name: string, value: string) => [
 		{ text: name, show: (fit: string) => paint("punct", fit) },

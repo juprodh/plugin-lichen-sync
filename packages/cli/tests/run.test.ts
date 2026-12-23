@@ -6,6 +6,9 @@ import { plainText, wantsColor } from "../src/output.ts";
 import { paint } from "../src/theme.ts";
 import { lichen } from "./terminal.ts";
 
+const errorCode = (stdout: string): string =>
+	(JSON.parse(stdout) as { error: { code: string } }).error.code;
+
 const failing = (handler: () => Promise<Response>) => new Client({ handler });
 
 test("prints its version", async () => {
@@ -67,7 +70,7 @@ test("takes the shared options before the command too", async () => {
 	const { code, stdout } = await lichen(["--json", "login"]);
 
 	expect(code).toBe(2);
-	expect(JSON.parse(stdout).error.code).toBe("usage");
+	expect(errorCode(stdout)).toBe("usage");
 });
 
 test("under --json, gives an error as the one document on stdout, and in words on stderr", async () => {
@@ -101,7 +104,7 @@ test("tells failures worth a retry from the rest", async () => {
 			appview: failing(handler),
 			env: { XDG_CONFIG_HOME: "/nowhere" },
 		});
-		expect(JSON.parse(stdout).error.code).toBe(code);
+		expect(errorCode(stdout)).toBe(code);
 	}
 });
 

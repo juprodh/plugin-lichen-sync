@@ -99,13 +99,7 @@ export async function pullWiki(
 		} else if (local === null || local === synced?.base) {
 			await images.write(path, content, file?.shown);
 			report.written.push(path);
-		} else if (!synced) {
-			// Likely this note's file from a lost sync state, at an unknown revision: nothing to merge from.
-			report.recoveredCopies.push(
-				await writeConflictCopy(vault, images, folder, path, local),
-			);
-			await images.write(path, content, file?.shown);
-		} else {
+		} else if (synced) {
 			const merged = mergeText(synced.base, local, content);
 			if (merged === null) {
 				report.conflictCopies.push(
@@ -116,6 +110,12 @@ export async function pullWiki(
 				await images.write(path, merged, file?.shown);
 				report.merged.push(path);
 			}
+		} else {
+			// Likely this note's file from a lost sync state, at an unknown revision: nothing to merge from.
+			report.recoveredCopies.push(
+				await writeConflictCopy(vault, images, folder, path, local),
+			);
+			await images.write(path, content, file?.shown);
 		}
 		// getNote's head, not the listing's: the note may have moved in between.
 		state[view.uri] = syncedNote(
@@ -150,12 +150,12 @@ async function removeDeleted(
 ): Promise<void> {
 	const file = await images.read(synced.path, synced.base);
 	if (file === null) return;
-	if (file.text !== synced.base) {
+	if (file.text === synced.base) {
+		report.deleted.push(synced.path);
+	} else {
 		report.deletedCopies.push(
 			await writeConflictCopy(vault, images, folder, synced.path, file.text),
 		);
-	} else {
-		report.deleted.push(synced.path);
 	}
 	await vault.remove(synced.path);
 }

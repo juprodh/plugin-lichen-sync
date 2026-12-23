@@ -75,7 +75,7 @@ export class LichenSyncPlugin extends Plugin {
 	private data: PluginData = parsePluginData(undefined);
 	private syncing = false;
 	private ribbon: HTMLElement | null = null;
-	private signInWaiter: { readonly state: string; release(): void } | null =
+	private signInWaiter: { readonly state: string; release: () => void } | null =
 		null;
 	/** One per side of a sync in progress. */
 	private readonly renameLogs = new Set<RenameLog>();
@@ -366,7 +366,7 @@ export class LichenSyncPlugin extends Plugin {
 	// Obsidian's API has no call that opens a plugin's own settings tab, so this one may go away.
 	private openSettings(): void {
 		const { setting } = this.app as unknown as {
-			setting?: { open?(): void; openTabById?(id: string): void };
+			setting?: { open?: () => void; openTabById?: (id: string) => void };
 		};
 		if (!setting?.open || !setting.openTabById) {
 			new Notice("Lichen Sync: open Settings → Lichen Sync.");

@@ -30,12 +30,12 @@ import { ActorSuggest, findProfile } from "./handle-suggest.ts";
 
 /** What the tab asks of the plugin, which owns data.json. */
 interface SettingsHost extends AddWikiHost {
-	signOut(): Promise<void>;
-	removeWiki(uri: ResourceUri): Promise<void>;
-	moveWiki(uri: ResourceUri, folder: string): Promise<void>;
-	syncWiki(uri: ResourceUri): Promise<void>;
-	syncing(): boolean;
-	readsPrivateWikis(): boolean;
+	signOut: () => Promise<void>;
+	removeWiki: (uri: ResourceUri) => Promise<void>;
+	moveWiki: (uri: ResourceUri, folder: string) => Promise<void>;
+	syncWiki: (uri: ResourceUri) => Promise<void>;
+	syncing: () => boolean;
+	readsPrivateWikis: () => boolean;
 }
 
 export class SettingsTab extends PluginSettingTab {
@@ -360,7 +360,7 @@ function syncedLabel(wiki: SyncedWiki): string {
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 	["day", 86_400],
-	["hour", 3_600],
+	["hour", 3600],
 	["minute", 60],
 ];
 

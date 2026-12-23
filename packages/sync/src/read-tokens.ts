@@ -12,7 +12,7 @@ export interface TokenSession {
 	/** The scope the session was granted. */
 	readonly scope: string;
 	/** The account's PDS; it throws when the session has lapsed. */
-	pds(): Promise<Client>;
+	pds: () => Promise<Client>;
 }
 
 /** The signed-in account among `sessions`, its PDS restored through `oauth` once a token is asked for. */

@@ -17,8 +17,8 @@ interface FolderPickerOptions {
 	/** A move needs a new path; adding a wiki can take an existing folder. */
 	readonly allowExisting: boolean;
 	/** Why a folder cannot be picked, or null. */
-	problem(folder: string): string | null;
-	onPick(folder: string): Promise<void>;
+	problem: (folder: string) => string | null;
+	onPick: (folder: string) => Promise<void>;
 }
 
 const FOLDER_LIMIT = 8;

@@ -70,7 +70,9 @@ test("links a folder to the wiki it names, bringing in its notes", async () => {
 	expect(code).toBe(0);
 	expect(await file("a.md")).toBe("a body");
 	expect(await file("b.md")).toBe("b body");
-	expect(JSON.parse(await file(".lichen/state.json")).wiki).toBe(WIKI);
+	expect(
+		(JSON.parse(await file(".lichen/state.json")) as { wiki: string }).wiki,
+	).toBe(WIKI);
 	expect(stdout).toContain("↓ a.md");
 	expect(stdout).toContain(`✓ 2 in · ${WIKI_REF}\n`);
 });
@@ -175,7 +177,9 @@ test("links a folder to a wiki in a space by its owner and slug", async () => {
 	const { sync, file } = await setUp({ wiki: SPACE_WIKI });
 
 	expect((await sync([WIKI_REF])).code).toBe(0);
-	expect(JSON.parse(await file(".lichen/state.json")).wiki).toBe(SPACE_WIKI);
+	expect(
+		(JSON.parse(await file(".lichen/state.json")) as { wiki: string }).wiki,
+	).toBe(SPACE_WIKI);
 });
 
 test("finds the linked folder from a subfolder, and keeps it to its wiki", async () => {
@@ -198,7 +202,9 @@ test("asks a person which wiki an unlinked folder syncs with, offering theirs", 
 	expect(code).toBe(0);
 	expect(stderr).toContain(`1. ${WIKI_REF}  Notes`);
 	expect(asked).toHaveLength(1);
-	expect(JSON.parse(await file(".lichen/state.json")).wiki).toBe(WIKI);
+	expect(
+		(JSON.parse(await file(".lichen/state.json")) as { wiki: string }).wiki,
+	).toBe(WIKI);
 });
 
 test("links no folder unasked", async () => {

@@ -45,7 +45,7 @@ export const list: Command = {
 		if (bookmarks && (all || positionals.length > 0)) {
 			throw new CliError(
 				"usage",
-				`--bookmarks lists your own bookmarks, it takes no owner, words or --all`,
+				"--bookmarks lists your own bookmarks, it takes no owner, words or --all",
 			);
 		}
 		if (!all && positionals.length > 1) {
@@ -63,13 +63,8 @@ export const list: Command = {
 				)
 			: bookmarks
 				? await yourBookmarks(context)
-				: positionals[0] !== undefined
-					? await wikisOf(
-							context.appview,
-							await ownerDid(positionals[0]),
-							await signedInWikis(context),
-						)
-					: await yourWikis(
+				: positionals[0] === undefined
+					? await yourWikis(
 							context.appview,
 							(
 								await requireAccount(
@@ -77,6 +72,11 @@ export const list: Command = {
 									`, or list public wikis: ${context.self} list --all`,
 								)
 							).did,
+						)
+					: await wikisOf(
+							context.appview,
+							await ownerDid(positionals[0]),
+							await signedInWikis(context),
 						);
 
 		const dim = (text: string) => paint("punct", text);

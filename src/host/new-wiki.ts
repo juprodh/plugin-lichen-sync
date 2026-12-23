@@ -18,8 +18,8 @@ interface NewWikiForm {
 	/** What the address follows: "lichen.wiki/@alice.test/". */
 	readonly addressPrefix: string;
 	/** Creates the wiki: the problem to show, or null once it exists. */
-	submit(fields: NewWikiFields): Promise<string | null>;
-	onClose(): void;
+	submit: (fields: NewWikiFields) => Promise<string | null>;
+	onClose: () => void;
 }
 
 /** Name, address and language, as lichen.wiki's form asks; the rest is set there. */

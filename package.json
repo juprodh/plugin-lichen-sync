@@ -11,8 +11,8 @@
 		"build": "bun run bundle --minify",
 		"dev": "bun run bundle --watch --sourcemap=inline",
 		"test": "bun test",
-		"lint": "biome check && eslint --max-warnings 0 .",
-		"lint:fix": "biome check --write && eslint --fix --max-warnings 0 .",
+		"lint": "biome check --error-on-warnings && eslint --max-warnings 0 .",
+		"lint:fix": "biome check --write --error-on-warnings && eslint --fix --max-warnings 0 .",
 		"typecheck": "tsc && tsc -p tests && tsc -p packages/sync && tsc -p packages/sync/tests && tsc -p packages/cli && tsc -p packages/cli/tests",
 		"knip": "knip && knip --production"
 	},
@@ -23,7 +23,7 @@
 		"@lichen-wiki/sync": "workspace:*"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.10",
+		"@biomejs/biome": "^2.6.11",
 		"@types/bun": "^1.4.5",
 		"eslint": "^10.16.0",
 		"eslint-plugin-obsidianmd": "^0.6.0",

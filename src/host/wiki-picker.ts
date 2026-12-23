@@ -38,11 +38,11 @@ interface PickerContext {
 	readonly appview: Client;
 	readonly account: Did | undefined;
 	/** The folder a wiki already syncs into. */
-	syncedFolder(uri: ResourceUri): string | undefined;
-	onPick(wiki: WikiChoice): void;
+	syncedFolder: (uri: ResourceUri) => string | undefined;
+	onPick: (wiki: WikiChoice) => void;
 	/** `name` is what the search box held. */
-	onCreate(name: string): void;
-	onSignIn(handle: string): Promise<void>;
+	onCreate: (name: string) => void;
+	onSignIn: (handle: string) => Promise<void>;
 }
 
 const SEARCH_HINT = "Search wikis, or paste a lichen.wiki link";

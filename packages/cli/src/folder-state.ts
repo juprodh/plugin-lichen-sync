@@ -6,7 +6,7 @@ import { readJsonFile, writeJsonFile } from "./json-file.ts";
 
 const VERSION = 2;
 // Version 1 kept no uploaded images, and reads as the same.
-const READS = [1, VERSION];
+const READS = new Set([1, VERSION]);
 const STATE = join(".lichen", "state.json");
 
 /** A folder's wiki, and the sync package's state for it. */
@@ -38,7 +38,7 @@ async function readFolderLink(root: string): Promise<FolderLink | null> {
 	}
 	if (!raw) return null;
 	const wiki = raw["wiki"];
-	if (!READS.includes(raw["version"] as number) || typeof wiki !== "string") {
+	if (!READS.has(raw["version"] as number) || typeof wiki !== "string") {
 		throw new Error(
 			`Can't read ${path}, update lichen, or delete the file to link the folder again`,
 		);

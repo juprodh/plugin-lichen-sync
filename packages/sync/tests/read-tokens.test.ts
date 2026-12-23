@@ -17,9 +17,7 @@ function fakePds() {
 		handler: async (pathname) => {
 			const url = new URL(pathname, "https://pds.test");
 			asked.push(url.searchParams);
-			return new Response(JSON.stringify({ token: `t${asked.length}` }), {
-				headers: { "content-type": "application/json" },
-			});
+			return Response.json({ token: `t${asked.length}` });
 		},
 	});
 	return { client, asked };
@@ -112,9 +110,7 @@ describe("readTokens", () => {
 							status: 500,
 							headers: { "content-type": "application/json" },
 						})
-					: new Response(JSON.stringify({ token: "fresh" }), {
-							headers: { "content-type": "application/json" },
-						}),
+					: Response.json({ token: "fresh" }),
 		});
 		const token = readTokens(sessionOf(ALICE, pds));
 		await expect(token("wiki.lichen.getWiki")).rejects.toThrow();

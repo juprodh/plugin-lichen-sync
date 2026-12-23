@@ -23,13 +23,13 @@ import { WikiPickerModal } from "./wiki-picker.ts";
 /** What adding a wiki asks of the plugin, which owns data.json. */
 export interface AddWikiHost {
 	readonly appview: Client;
-	settings(): Settings;
-	signedIn(): Did | undefined;
-	signIn(account: string): Promise<void>;
+	settings: () => Settings;
+	signedIn: () => Did | undefined;
+	signIn: (account: string) => Promise<void>;
 	/** Saves the wiki and syncs it at once. */
-	addWiki(wiki: WikiChoice, folder: string): Promise<void>;
+	addWiki: (wiki: WikiChoice, folder: string) => Promise<void>;
 	/** Null when the session lapsed. */
-	createWiki(fields: NewWikiFields): Promise<NewWikiOutcome | null>;
+	createWiki: (fields: NewWikiFields) => Promise<NewWikiOutcome | null>;
 }
 
 /** The wiki picker, then the folder picker; `onChange` runs once the settings changed. */

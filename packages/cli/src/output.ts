@@ -7,7 +7,7 @@ import { notice, paint } from "./theme.ts";
 type Env = Readonly<Record<string, string | undefined>>;
 
 export interface Writer {
-	write(text: string): unknown;
+	write: (text: string) => unknown;
 }
 
 export interface OutputOptions {

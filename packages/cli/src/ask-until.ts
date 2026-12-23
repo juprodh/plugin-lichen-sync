@@ -3,11 +3,11 @@ import { CliError, type ErrorCode } from "./errors.ts";
 import type { Output } from "./output.ts";
 
 const TRIES = 3;
-const MISTYPED: readonly ErrorCode[] = [
+const MISTYPED: ReadonlySet<ErrorCode> = new Set([
 	"usage",
 	"account-not-found",
 	"wiki-not-found",
-];
+]);
 
 /** Asks again while `read` refuses what was typed, up to a limit, so a script answering the same each time ends. */
 export async function askUntil<T>(
@@ -22,7 +22,7 @@ export async function askUntil<T>(
 		try {
 			return await read(answer);
 		} catch (err) {
-			const mistyped = err instanceof CliError && MISTYPED.includes(err.code);
+			const mistyped = err instanceof CliError && MISTYPED.has(err.code);
 			if (!mistyped || tries === TRIES) throw err;
 			out.warn(err.message);
 		}

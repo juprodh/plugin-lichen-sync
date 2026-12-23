@@ -1,0 +1,170 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"includes": ["**", "!**/*.md"]
+	},
+	"formatter": {
+		"indentStyle": "tab"
+	},
+	"linter": {
+		"rules": {
+			"complexity": {
+				"noForEach": "error",
+				"noImplicitCoercions": "error",
+				"noUnnecessaryTemplateExpression": "error",
+				"noUselessCatchBinding": "error",
+				"noUselessReturn": "error",
+				"noUselessStringConcat": "error",
+				"noUselessUndefined": "error",
+				"useArrayFind": "error",
+				"useArraySome": "error",
+				// tsconfig's noPropertyAccessFromIndexSignature asks for record["key"].
+				"useLiteralKeys": "off",
+				"useRegexpTest": "error",
+				"useWhile": "error"
+			},
+			"correctness": {
+				"noGlobalDirnameFilename": "error",
+				"noPrivateImports": "error",
+				"noUndeclaredDependencies": "error",
+				"useImportExtensions": "error",
+				"useJsonImportAttributes": "error"
+			},
+			"nursery": {
+				"noConstantComparisons": "error",
+				"noDuplicateExports": "error",
+				"noDuplicateIfBranches": "error",
+				"noDuplicateMapKeys": "error",
+				"noDuplicateTypeConstituents": "error",
+				"noFloatingPromises": "error",
+				"noImpliedEval": "error",
+				"noInvalidFetchOptions": "error",
+				"noInvalidRemoveEventListener": "error",
+				"noLateCurrentTargetAccess": "error",
+				"noMisusedPromises": "error",
+				"noMisusedSpread": "error",
+				"noMutableExports": "error",
+				"noRedundantTypeConstituents": "error",
+				"noReturnInFinally": "error",
+				"noSelfImport": "error",
+				"noUnnecessaryStringTrim": "error",
+				"noUnsafeMemberAccess": "error",
+				"noUnsafePlusOperands": "error",
+				"noUnsafeReturn": "error",
+				"noUselessAssignment": "error",
+				"noUselessAwait": "error",
+				"noUselessSpread": "error",
+				"noUselessTypeAssertion": "error",
+				"noZeroLengthUnit": "error",
+				"useAwaitThenable": "error",
+				"useExhaustiveSwitchCases": "error",
+				"useGlobalRegexInReplaceAll": "error",
+				"useIncludes": "error",
+				"useRegexIgnoreCase": "error",
+				"useSetHas": "error",
+				"useSetSize": "error"
+			},
+			"performance": {
+				"noReExportAll": "error"
+			},
+			"style": {
+				"noDefaultExport": "error",
+				"noEnum": "error",
+				"noExportedImports": "error",
+				"noInferrableTypes": "error",
+				"noMultiAssign": "error",
+				"noNamespace": "error",
+				"noNegationElse": "error",
+				"noParameterAssign": "error",
+				"noSubstr": "error",
+				"noUnusedTemplateLiteral": "error",
+				"noUselessElse": "error",
+				"noYodaExpression": "error",
+				"useAsConstAssertion": "error",
+				"useAtIndex": "error",
+				"useCollapsedElseIf": "error",
+				"useCollapsedIf": "error",
+				"useConsistentArrayType": "error",
+				"useConsistentArrowReturn": "error",
+				"useConsistentBuiltinInstantiation": "error",
+				// Property signatures check their parameters strictly; method signatures let them vary both ways.
+				"useConsistentMethodSignatures": "error",
+				"useConsistentTypeDefinitions": "error",
+				"useExplicitLengthCheck": "error",
+				"useFilenamingConvention": "error",
+				"useForOf": "error",
+				"useGroupedAccessorPairs": "error",
+				"useNumberNamespace": "error",
+				"useNumericSeparators": "error",
+				"useObjectSpread": "error",
+				"useReadonlyClassProperties": "error",
+				"useShorthandAssign": "error",
+				"useSingleVarDeclarator": "error",
+				"useSpreadOverApply": "error",
+				"useThrowNewError": "error",
+				"useThrowOnlyError": "error",
+				"useTrimStartEnd": "error",
+				"useUnifiedTypeSignatures": "error"
+			},
+			"suspicious": {
+				"noConstantBinaryExpressions": "error",
+				"noDeprecatedImports": "error",
+				"noDuplicateSelectors": "error",
+				"noEmptySource": "error",
+				"noEvolvingTypes": "error",
+				"noForIn": "error",
+				"noImportCycles": "error",
+				"noParametersOnlyUsedInRecursion": "error",
+				"noUnassignedVariables": "error",
+				"noUnusedExpressions": "error",
+				"useErrorMessage": "error",
+				"useStaticResponseMethods": "error"
+			}
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["src/main.ts", "*.config.*"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noDefaultExport": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["tests/**", "packages/*/tests/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"useConsistentTestIt": {
+							"level": "error",
+							"options": { "function": "test", "withinDescribe": "test" }
+						},
+						"useTestHooksInOrder": "error",
+						"useTestHooksOnTop": "error"
+					},
+					"complexity": {
+						"noExcessiveNestedTestSuites": "error"
+					},
+					"nursery": {
+						"noReturnInTest": "error"
+					},
+					"suspicious": {
+						"noConditionalExpect": "error",
+						"noExportsInTest": "error",
+						"noFocusedTests": "error",
+						"noIdenticalTestTitle": "error",
+						"noSkippedTests": "error"
+					}
+				}
+			}
+		}
+	]
+}

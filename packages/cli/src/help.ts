@@ -85,7 +85,8 @@ function typed(literal: string, args: string): Cell & { show: () => string } {
 /** Levenshtein's. */
 function editDistance(a: string, b: string): number {
 	let row = Array.from({ length: b.length + 1 }, (_, i) => i);
-	for (const [i, letter] of [...a].entries()) {
+	for (let i = 0; i < a.length; i++) {
+		const letter = a[i];
 		const next = [i + 1];
 		for (let j = 0; j < b.length; j++) {
 			next.push(

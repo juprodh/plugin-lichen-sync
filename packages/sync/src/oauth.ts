@@ -90,16 +90,18 @@ function signInStore(
 /** Whether a session granted `scope` may ask its PDS for a token for each of lichen.wiki's reads. */
 export function grantsTokenReads(scope: string): boolean {
 	const audience = lichenServiceAudience(LICHEN_ORIGIN);
-	const granted = scope.split(" ").flatMap((part) => {
-		const rpc = /^rpc(?::([^?]+))?(?:\?(.*))?$/.exec(part);
-		if (!rpc) return [];
-		const params = new URLSearchParams(rpc[2]);
-		const aud = params.get("aud");
-		if (aud !== audience && aud !== "*") return [];
-		return [...(rpc[1] ? [rpc[1]] : []), ...params.getAll("lxm")];
-	});
+	const granted = new Set(
+		scope.split(" ").flatMap((part) => {
+			const rpc = /^rpc(?::([^?]+))?(?:\?(.*))?$/.exec(part);
+			if (!rpc) return [];
+			const params = new URLSearchParams(rpc[2]);
+			const aud = params.get("aud");
+			if (aud !== audience && aud !== "*") return [];
+			return [...(rpc[1] ? [rpc[1]] : []), ...params.getAll("lxm")];
+		}),
+	);
 	return TOKEN_READ_METHODS.every(
-		(lxm) => granted.includes(lxm) || granted.includes("*"),
+		(lxm) => granted.has(lxm) || granted.has("*"),
 	);
 }
 
@@ -107,7 +109,7 @@ export function grantsTokenReads(scope: string): boolean {
 export function readsPrivateWikis(sessions: Sessions): boolean {
 	const did = signedInDid(sessions);
 	const session = did && sessions[did];
-	return !!session && grantsTokenReads(session.tokenSet.scope);
+	return session ? grantsTokenReads(session.tokenSet.scope) : false;
 }
 
 /** The signed-in account: the plugin keeps one session at a time. */

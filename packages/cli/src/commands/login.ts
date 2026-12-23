@@ -60,7 +60,7 @@ cannot open: paste that page's address in the terminal.`,
 					(typed) => pastedAnswer(typed, redirectUri),
 				));
 		const did = await signIn(configDir(env), actor, show, askPasted).catch(
-			(err) => {
+			(err: unknown) => {
 				if (
 					err instanceof OAuthCallbackError &&
 					err.error === "access_denied"

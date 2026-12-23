@@ -239,11 +239,35 @@ const RECORD_SCHEMAS: Record<string, v.BaseSchema> = {
 	"wiki.lichen.noteSnapshot": WikiLichenNoteSnapshot.mainSchema,
 };
 
+/** Each collection's records carry some of these, so all are optional. */
+interface WireRecord {
+	blobs?: unknown[];
+	createdAt?: string;
+	description?: string;
+	memberDid?: string;
+	message?: string;
+	role?: string;
+	subject?: string;
+	visibility?: string;
+	wikiRef?: string;
+}
+
 interface PdsRecord {
 	uri: string;
 	collection: string;
-	// biome-ignore lint/suspicious/noExplicitAny: a record as the wire carries it
-	record: any;
+	record: WireRecord;
+}
+
+interface WriteInput {
+	collection: string;
+	policy: unknown;
+	record: WireRecord;
+	repo: string;
+	rkey: string;
+	skey: string;
+	space: string;
+	spaceType: string;
+	writes: { collection: string; rkey: string; value: WireRecord }[];
 }
 
 /**
@@ -259,19 +283,22 @@ export function fakePds(
 	const opened = new Map<string, unknown>();
 
 	const ingestRevision = ({ uri, record }: PdsRecord, batch: PdsRecord[]) => {
-		const note = notes.find((n) => n.uri === record.noteRef);
-		if (note && record.parentRevision === note.head) {
-			note.content = applyDiff(note.content, record.diff);
+		const revision = v.parse(WikiLichenNoteRevision.mainSchema, record);
+		const note = notes.find((n) => n.uri === revision.noteRef);
+		if (note && revision.parentRevision === note.head) {
+			note.content = applyDiff(note.content, revision.diff);
 			note.head = uri;
 			return;
 		}
-		const created = batch.find((r) => r.uri === record.noteRef)?.record;
-		if (!note && created && !notes.some((n) => n.slug === created.slug)) {
+		const createdRecord = batch.find((r) => r.uri === revision.noteRef)?.record;
+		if (note || !createdRecord) return;
+		const created = v.parse(WikiLichenNote.mainSchema, createdRecord);
+		if (!notes.some((n) => n.slug === created.slug)) {
 			notes.push({
-				uri: record.noteRef,
+				uri: revision.noteRef,
 				slug: created.slug,
 				title: created.title,
-				content: applyDiff("", record.diff),
+				content: applyDiff("", revision.diff),
 				head: uri,
 			});
 		}
@@ -360,7 +387,7 @@ export function fakePds(
 					},
 				});
 			}
-			const input = JSON.parse(String(init.body));
+			const input = JSON.parse(String(init.body)) as WriteInput;
 			if (
 				servesSpaces &&
 				pathname.startsWith("/xrpc/com.atproto.space.createSpace")
@@ -388,13 +415,11 @@ export function fakePds(
 				pathname.startsWith("/xrpc/com.atproto.repo.applyWrites") ||
 				pathname.startsWith("/xrpc/com.atproto.space.applyWrites")
 			) {
-				const writes = input.writes.map(
-					(w: { collection: string; value: unknown }) => ({
-						collection: w.collection,
-						record: w.value,
-					}),
-				);
-				const rkeys = input.writes.map((w: { rkey: string }) => w.rkey);
+				const writes = input.writes.map((w) => ({
+					collection: w.collection,
+					record: w.value,
+				}));
+				const rkeys = input.writes.map((w) => w.rkey);
 				if (!take(repo, writes, rkeys)) {
 					return json({ error: "InvalidRecord" }, 400);
 				}
@@ -406,23 +431,21 @@ export function fakePds(
 	return { client, records, opened, images };
 }
 
+const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+
+const bytes = (text: string) => [...new TextEncoder().encode(text)];
+
 /** A 1 × 1 PNG, told apart from another by its `seed` and carrying a text chunk when it has `metadata`. */
 export function png(seed: number, metadata = ""): Uint8Array<ArrayBuffer> {
-	const chunk = (type: string, data: number[]) => [
-		...[0, 0, 0, data.length],
-		...[...type].map((char) => char.charCodeAt(0)),
-		...data,
-		...[0, 0, 0, 0],
-	];
+	const chunk = (type: string, data: number[]) => {
+		const length = [0, 0, 0, data.length];
+		const crc = [0, 0, 0, 0];
+		return [...length, ...bytes(type), ...data, ...crc];
+	};
 	return Uint8Array.of(
-		...[137, 80, 78, 71, 13, 10, 26, 10],
+		...PNG_SIGNATURE,
 		...chunk("IHDR", [0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0, 0, 0]),
-		...(metadata
-			? chunk(
-					"tEXt",
-					[...metadata].map((char) => char.charCodeAt(0)),
-				)
-			: []),
+		...(metadata ? chunk("tEXt", bytes(metadata)) : []),
 		...chunk("IDAT", [seed]),
 		...chunk("IEND", []),
 	);
