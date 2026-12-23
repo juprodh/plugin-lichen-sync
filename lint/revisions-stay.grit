@@ -1,0 +1,13 @@
+language js
+
+// A head that moved past a revision reads the same as one that lost, so a push never retracts one.
+or {
+	JsImport() as $import where {
+		$import <: r"(?s).*\bdeleteRecord\b.*[\"']@lichen-wiki/client/pds-write[\"'].*"
+	},
+	JsExport() as $import where {
+		$import <: r"(?s).*\bdeleteRecord\b.*from\s*[\"']@lichen-wiki/client/pds-write[\"'].*"
+	}
+} where {
+	register_diagnostic(span=$import, message="Keep every revision: a push writes only on the head it last synced, and a moved head waits for a pull.")
+}

@@ -1,0 +1,6 @@
+language js
+
+// A note's text is the author's, so the sync keeps its state beside the notes.
+`$manager.processFrontMatter($args)` as $call where {
+	register_diagnostic(span=$call, message="Keep sync state in the plugin's data or the CLI folder's .lichen/state.json: a note's frontmatter is the author's.")
+}

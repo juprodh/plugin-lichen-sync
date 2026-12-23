@@ -33,10 +33,13 @@ src/core/         the plugin's own logic, platform-free: its settings and data.j
 packages/sync/    @lichen-wiki/sync, private: the sync logic, platform-free, which the plugin and the CLI bundle
 packages/cli/     lichen-wiki on npm, bin `lichen`: commands, the folder as a vault, its sync state, the sign-in
 scripts/          the test Obsidian and the tool that drives it
+lint/             Biome rules for the conventions one file can break, with fixtures/ that each must catch
 tests/            mirrors src/core/, as packages/sync/tests/ mirrors packages/sync/src/, and packages/cli/tests/ the CLI's commands over the sync package's fakes
 ```
 
-`main.ts` < `host/` < `core/` < `packages/sync`: each imports only what is to its right. `core/` and the package never import `obsidian` or a runtime's builtins (`node:`, `bun:`), `core/` never imports `src/host/`, the package imports nothing of `src/`, and tests and scripts import only `core/` and the package: the `obsidian` package ships types only, so code that loads it cannot run outside Obsidian. `packages/cli` imports the sync package, `@lichen-wiki/client` and Node's builtins, never `src/` (`tests/conventions.test.ts`).
+`main.ts` < `host/` < `core/` < `packages/sync`: each imports only what is to its right. `core/` and the package never import `obsidian` or a runtime's builtins (`node:`, `bun:`), `core/` never imports `src/host/`, the package imports nothing of `src/`, and tests and scripts import only `core/` and the package: the `obsidian` package ships types only, so code that loads it cannot run outside Obsidian. `packages/cli` imports the sync package, `@lichen-wiki/client` and Node's builtins, never `src/`.
+
+Biome checks these imports (`biome.jsonc`), and the rules below that one file can break (`lint/`). Each has a fixture under `lint/fixtures/`, at the path it covers, whose `biome-ignore` comment fails the lint once the rule stops catching it.
 
 ## Rules
 

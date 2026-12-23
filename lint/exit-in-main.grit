@@ -1,0 +1,6 @@
+language js
+
+// The exit code is an interface scripts rely on, so one place sets it.
+`process.exit($args)` as $exit where {
+	register_diagnostic(span=$exit, message="Return the outcome to packages/cli/src/main.ts, which exits 0, 1 or 2.")
+}

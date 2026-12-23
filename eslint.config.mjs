@@ -14,6 +14,8 @@ export default defineConfig([
 		"packages/cli",
 		"scripts",
 		"knip.config.ts",
+		// The lint rules' fixtures, which break the conventions on purpose.
+		"lint",
 	]),
 	...obsidianmd.configs.recommended,
 	{

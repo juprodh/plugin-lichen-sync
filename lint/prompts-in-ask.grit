@@ -1,0 +1,13 @@
+language js
+
+// ask.ts knows whether someone can answer, so it is the only place that asks.
+or {
+	JsImport() as $import where {
+		$import <: r"(?s).*[\"']node:readline(?:/promises)?[\"'].*"
+	},
+	`import($spec)` as $import where {
+		$spec <: r"[\"']node:readline(?:/promises)?[\"']"
+	}
+} where {
+	register_diagnostic(span=$import, message="Ask through packages/cli/src/ask.ts, which asks only when someone can answer.")
+}

@@ -165,6 +165,217 @@
 					}
 				}
 			}
+		},
+		{
+			"includes": [
+				"packages/sync/src/**",
+				"lint/fixtures/packages/sync/src/**"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"obsidian",
+											"electron",
+											"@codemirror/*",
+											"@lezer/*",
+											"node:*",
+											"node:*/**",
+											"bun:*"
+										],
+										"message": "The sync logic runs in the plugin and in a terminal, so it imports neither the plugin's API nor a runtime's builtins."
+									},
+									{
+										"group": ["../**"],
+										"message": "The sync package reads only its own files and npm."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/core/**", "lint/fixtures/src/core/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"obsidian",
+											"electron",
+											"@codemirror/*",
+											"@lezer/*",
+											"node:*",
+											"node:*/**",
+											"bun:*"
+										],
+										"message": "core/ is the plugin's own logic, free of the plugin's API, so it runs in tests."
+									},
+									{
+										"group": ["**/host/**"],
+										"message": "core/ is to the right of host/, so it never imports it."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"packages/cli/src/*.ts",
+				"lint/fixtures/packages/cli/src/*.ts"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["../../**"],
+										"message": "The CLI ships alone on npm, so it bundles only its own files, the sync package and npm's."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"packages/cli/src/commands/**",
+				"lint/fixtures/packages/cli/src/commands/**"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["../../../**"],
+										"message": "The CLI ships alone on npm, so it bundles only its own files, the sync package and npm's."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"packages/sync/tests/**",
+				"lint/fixtures/packages/sync/tests/**"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["../../**"],
+										"message": "The sync package's tests import only the package."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"tests/**",
+				"lint/fixtures/tests/**",
+				"scripts/**",
+				"lint/fixtures/scripts/**"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["**/src/**", "!**/src/core/**"],
+										"message": "The obsidian package ships types only, so tests and scripts import src/ only through src/core/."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/**",
+				"lint/fixtures/src/**",
+				"packages/*/src/**",
+				"lint/fixtures/packages/*/src/**"
+			],
+			"plugins": [
+				"./lint/revisions-stay.grit",
+				"./lint/sync-state-in-data.grit"
+			]
+		},
+		{
+			"includes": [
+				"src/**",
+				"lint/fixtures/src/**",
+				"!src/host/secrets.ts",
+				"!lint/fixtures/src/host/secrets.ts"
+			],
+			"plugins": ["./lint/secrets-in-secrets.grit"]
+		},
+		{
+			"includes": [
+				"packages/cli/src/**",
+				"lint/fixtures/packages/cli/src/**",
+				"!packages/cli/src/ask.ts",
+				"!lint/fixtures/packages/cli/src/ask.ts"
+			],
+			"plugins": ["./lint/prompts-in-ask.grit"]
+		},
+		{
+			"includes": [
+				"packages/cli/src/**",
+				"lint/fixtures/packages/cli/src/**",
+				"!packages/cli/src/theme.ts",
+				"!lint/fixtures/packages/cli/src/theme.ts"
+			],
+			"plugins": ["./lint/paint-from-theme.grit"]
+		},
+		{
+			"includes": [
+				"packages/cli/src/**",
+				"lint/fixtures/packages/cli/src/**",
+				"!packages/cli/src/main.ts",
+				"!lint/fixtures/packages/cli/src/main.ts",
+				"!packages/cli/src/ask.ts",
+				"!lint/fixtures/packages/cli/src/ask.ts"
+			],
+			"plugins": ["./lint/exit-in-main.grit"]
 		}
 	]
 }
