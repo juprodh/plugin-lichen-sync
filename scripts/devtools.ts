@@ -94,6 +94,12 @@ async function evaluate(expression: string): Promise<never> {
 	process.exit(0);
 }
 
+async function screenshot(path: string): Promise<never> {
+	const { data } = (await send("Page.captureScreenshot")) as { data: string };
+	await Bun.write(path, Buffer.from(data, "base64"));
+	process.exit(0);
+}
+
 switch (command) {
 	case "eval":
 		if (arg) await evaluate(arg);
@@ -108,13 +114,9 @@ switch (command) {
 		);
 		break;
 	}
-	case "screenshot": {
-		if (!arg) break;
-		const { data } = (await send("Page.captureScreenshot")) as { data: string };
-		await Bun.write(arg, Buffer.from(data, "base64"));
-		process.exit(0);
+	case "screenshot":
+		if (arg) await screenshot(arg);
 		break;
-	}
 	case "logs":
 		await send("Runtime.enable");
 		await new Promise(() => {});
