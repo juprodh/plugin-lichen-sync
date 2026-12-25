@@ -2,11 +2,11 @@ import type { Client } from "@atcute/client";
 import type { Did } from "@atcute/lexicons/syntax";
 import { describeProblem } from "@lichen-wiki/client/problems";
 import { canWrite } from "@lichen-wiki/sync/appview";
-import { folderName } from "@lichen-wiki/sync/folders";
 import type { NewWikiFields, NewWikiOutcome } from "@lichen-wiki/sync/new-wiki";
 import { plural } from "@lichen-wiki/sync/plural";
 import type { WikiChoice } from "@lichen-wiki/sync/wiki-search";
 import { type App, Notice } from "obsidian";
+import { folderName } from "../core/folder-label.ts";
 import {
 	findWiki,
 	folderClash,

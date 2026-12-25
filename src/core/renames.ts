@@ -1,6 +1,6 @@
-import { isWithin } from "./folders.ts";
-import type { SyncedNote, WikiState } from "./sync-state.ts";
-import type { Vault } from "./vault.ts";
+import { isWithin } from "@lichen-wiki/sync/folders";
+import type { SyncedNote, WikiState } from "@lichen-wiki/sync/sync-state";
+import type { Vault } from "@lichen-wiki/sync/vault";
 
 /**
  * The renames made in the vault since the log started, so a sync that began before them

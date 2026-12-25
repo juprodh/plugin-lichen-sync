@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import type { PullReport } from "../src/pull.ts";
-import type { PushReport } from "../src/push.ts";
-import { describeSync } from "../src/report.ts";
+import type { PullReport } from "@lichen-wiki/sync/pull";
+import type { PushReport } from "@lichen-wiki/sync/push";
+import { describeSync } from "../../src/core/report.ts";
 
 const pull: PullReport = {
 	written: ["w/a.md"],

@@ -1,10 +1,6 @@
 import type { ResourceUri } from "@atcute/lexicons/syntax";
 import { getWiki } from "@lichen-wiki/sync/appview";
-import {
-	conflictsFolder,
-	folderLabel,
-	isWithin,
-} from "@lichen-wiki/sync/folders";
+import { conflictsFolder, isWithin } from "@lichen-wiki/sync/folders";
 import {
 	type App,
 	Notice,
@@ -15,6 +11,7 @@ import {
 	type SettingDefinitionPage,
 	TFile,
 } from "obsidian";
+import { folderLabel } from "../core/folder-label.ts";
 import {
 	findWiki,
 	folderClash,

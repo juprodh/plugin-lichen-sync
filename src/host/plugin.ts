@@ -30,8 +30,6 @@ import {
 	readTokens,
 	signedInTokenSession,
 } from "@lichen-wiki/sync/read-tokens";
-import { RenameLog } from "@lichen-wiki/sync/renames";
-import { describeSync } from "@lichen-wiki/sync/report";
 import {
 	moveSyncedFolder,
 	renameSyncedPath,
@@ -53,6 +51,8 @@ import {
 	type PluginData,
 	parsePluginData,
 } from "../core/plugin-data.ts";
+import { RenameLog } from "../core/renames.ts";
+import { describeSync } from "../core/report.ts";
 import {
 	findWiki,
 	followFolderRename,

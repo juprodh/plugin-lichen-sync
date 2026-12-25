@@ -1,6 +1,7 @@
-import { folderLabel, normalizeFolder } from "@lichen-wiki/sync/folders";
+import { normalizeFolder } from "@lichen-wiki/sync/folders";
 import { plural } from "@lichen-wiki/sync/plural";
 import { type App, SuggestModal } from "obsidian";
+import { folderLabel } from "../core/folder-label.ts";
 import { renderRow } from "./suggestion-row.ts";
 import { notePaths } from "./vault.ts";
 

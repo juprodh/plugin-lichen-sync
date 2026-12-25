@@ -1,7 +1,23 @@
 import { expect, test } from "bun:test";
-import { isNotePath } from "../src/folders.ts";
-import { RenameLog } from "../src/renames.ts";
-import { memoryVault } from "./fakes.ts";
+import { isNotePath } from "@lichen-wiki/sync/folders";
+import type { Vault } from "@lichen-wiki/sync/vault";
+import { RenameLog } from "../../src/core/renames.ts";
+
+function memoryVault(files: Map<string, string>): Vault {
+	const unused = () => Promise.reject(new Error("unused here"));
+	return {
+		read: async (path) => files.get(path) ?? null,
+		write: async (path, content) => {
+			files.set(path, content);
+		},
+		list: async (folder) =>
+			[...files.keys()].filter((path) => path.startsWith(`${folder}/`)),
+		readBytes: unused,
+		writeBytes: unused,
+		find: unused,
+		remove: unused,
+	};
+}
 
 test("follows file and folder renames in order, and back", () => {
 	const log = new RenameLog();
@@ -22,9 +38,9 @@ test("a file taking a renamed file's old name stays apart from it", () => {
 });
 
 test("the vault reads, writes and lists the files as they were when the log started", async () => {
-	const { vault, files } = memoryVault({ "notes/a.md": "local" });
+	const files = new Map([["notes/a.md", "local"]]);
 	const log = new RenameLog();
-	const before = log.vault(vault);
+	const before = log.vault(memoryVault(files));
 	files.set("notes/b.md", files.get("notes/a.md") as string);
 	files.delete("notes/a.md");
 	log.record("notes/a.md", "notes/b.md");

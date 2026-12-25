@@ -1,7 +1,7 @@
 import { describeProblem } from "@lichen-wiki/client/problems";
-import { plural } from "./plural.ts";
-import type { PullReport } from "./pull.ts";
-import type { PushReport } from "./push.ts";
+import { plural } from "@lichen-wiki/sync/plural";
+import type { PullReport } from "@lichen-wiki/sync/pull";
+import type { PushReport } from "@lichen-wiki/sync/push";
 
 /** One notice for a wiki's sync: what changed, then what needs the user, each on its own line. */
 export function describeSync(
