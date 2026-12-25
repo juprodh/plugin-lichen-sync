@@ -6,6 +6,7 @@ import { readTokens } from "@lichen-wiki/sync/read-tokens";
 import { version } from "../package.json";
 import { type Account, accountPds, accountTokenSession } from "./account.ts";
 import { type Ask, isUnattended, terminalAsk } from "./ask.ts";
+import { closest } from "./closest.ts";
 import type { Command, Context, Options } from "./command.ts";
 import { list } from "./commands/list.ts";
 import { login } from "./commands/login.ts";
@@ -15,7 +16,7 @@ import { restore } from "./commands/restore.ts";
 import { status } from "./commands/status.ts";
 import { sync } from "./commands/sync.ts";
 import { CliError, toCliError } from "./errors.ts";
-import { closest, commandHelp, overview } from "./help.ts";
+import { commandHelp, overview } from "./help.ts";
 import { Output, type Writer, wantsColor } from "./output.ts";
 
 export interface Terminal {

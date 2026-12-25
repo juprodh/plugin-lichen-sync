@@ -8,7 +8,7 @@ import {
 } from "@lichen-wiki/sync/read-tokens";
 import type { Context } from "./command.ts";
 import { CliError, toCliError } from "./errors.ts";
-import { cliOAuth } from "./login.ts";
+import { cliOAuth } from "./loopback-oauth.ts";
 import {
 	configDir,
 	readSessionFile,

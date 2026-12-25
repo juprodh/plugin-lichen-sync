@@ -2,7 +2,7 @@ import {
 	languageEndonym,
 	languageOptions,
 } from "@lichen-wiki/client/languages";
-import { closest } from "./help.ts";
+import { closest } from "./closest.ts";
 
 const englishNames = new Intl.DisplayNames(["en"], {
 	type: "language",

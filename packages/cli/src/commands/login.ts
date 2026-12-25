@@ -4,7 +4,7 @@ import { bareActor } from "@lichen-wiki/sync/identity";
 import { askUntil } from "../ask-until.ts";
 import type { Command } from "../command.ts";
 import { CliError } from "../errors.ts";
-import { openBrowser, pastedAnswer, signIn } from "../login.ts";
+import { openBrowser, pastedAnswer, signIn } from "../loopback-oauth.ts";
 import { notAHandle, ownerDid } from "../owner.ts";
 import { configDir } from "../session-file.ts";
 import { paint } from "../theme.ts";

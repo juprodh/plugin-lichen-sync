@@ -6,7 +6,7 @@ import {
 	browserAnswer,
 	listenForCallback,
 	pastedAnswer,
-} from "../src/login.ts";
+} from "../src/loopback-oauth.ts";
 import { readSessionFile, writeSessionFile } from "../src/session-file.ts";
 import { lichen } from "./terminal.ts";
 

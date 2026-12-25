@@ -1,6 +1,6 @@
 import { signedInDid } from "@lichen-wiki/sync/oauth";
 import type { Command } from "../command.ts";
-import { cliOAuth } from "../login.ts";
+import { cliOAuth } from "../loopback-oauth.ts";
 import {
 	configDir,
 	readSessionFile,
