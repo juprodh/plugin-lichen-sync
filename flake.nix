@@ -23,11 +23,7 @@
 
       devShells.${system} = {
         default = pkgs.mkShell {
-          # Node runs the built CLI, as CI does
-          packages = [
-            pkgs.bun
-            pkgs.nodejs_22
-          ];
+          packages = [ pkgs.bun ];
         };
         # A test Obsidian for scripts/obsidian.sh; apart from the default shell, which the checks use.
         obsidian = pkgs.mkShell {

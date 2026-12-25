@@ -10,8 +10,6 @@ export default defineConfig([
 		"main.js",
 		"data.json",
 		"tests",
-		"packages/*/tests",
-		"packages/cli",
 		"scripts",
 		"knip.config.ts",
 		// The lint rules' fixtures, which break the conventions on purpose.

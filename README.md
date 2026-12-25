@@ -21,7 +21,7 @@ Public wikis sync without an account. To sync your edits, or the private wikis y
 
 ## From a terminal
 
-`lichen`, in `packages/cli`, syncs a folder on disk with a wiki the same way, for scripts and agents: see its [README](packages/cli/README.md).
+[`lichen`](https://www.npmjs.com/package/lichen-wiki) syncs a folder on disk with a wiki the same way, for scripts and agents: `npm install -g lichen-wiki`.
 
 ## Network use
 

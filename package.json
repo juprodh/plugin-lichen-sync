@@ -3,9 +3,6 @@
 	"type": "module",
 	"private": true,
 	"license": "MIT",
-	"workspaces": [
-		"packages/*"
-	],
 	"scripts": {
 		"bundle": "bun build src/main.ts --outfile main.js --format cjs --target browser --external obsidian --external electron --external '@codemirror/*' --external '@lezer/*'",
 		"build": "bun run bundle --minify",
@@ -13,14 +10,14 @@
 		"test": "bun test",
 		"lint": "biome check --error-on-warnings && eslint --max-warnings 0 .",
 		"lint:fix": "biome check --write --error-on-warnings && eslint --fix --max-warnings 0 .",
-		"typecheck": "tsc && tsc -p tests && tsc -p packages/sync && tsc -p packages/sync/tests && tsc -p packages/cli && tsc -p packages/cli/tests",
+		"typecheck": "tsc && tsc -p tests",
 		"knip": "knip && knip --production"
 	},
 	"dependencies": {
 		"@atcute/client": "^6.0.0",
-		"@atcute/lexicons": "^3.0.0",
+		"@atcute/lexicons": "^3.0.1",
 		"@lichen-wiki/client": "^0.8.0",
-		"@lichen-wiki/sync": "workspace:*"
+		"@lichen-wiki/sync": "^0.1.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.11",
