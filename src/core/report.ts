@@ -3,6 +3,17 @@ import { plural } from "@lichen-wiki/sync/plural";
 import type { PullReport } from "@lichen-wiki/sync/pull";
 import type { PushReport } from "@lichen-wiki/sync/push";
 
+/** How far a wiki's sync is; `total` is known on its first. */
+export function describeProgress(
+	label: string,
+	read: number,
+	total: number | undefined,
+): string {
+	const count =
+		total === undefined ? notes(read) : `${read} of ${notes(total)}`;
+	return `Lichen Sync: syncing ${label}, ${count} read…`;
+}
+
 /** One notice for a wiki's sync: what changed, then what needs the user, each on its own line. */
 export function describeSync(
 	label: string,

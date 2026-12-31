@@ -6,7 +6,7 @@ import {
 	type ResourceUri,
 } from "@atcute/lexicons/syntax";
 import { SYNC_PLUGIN_PROTOCOL_ACTION } from "@lichen-wiki/client/sync-oauth";
-import { canWrite, lichenAppview } from "@lichen-wiki/sync/appview";
+import { canWrite, getWiki, lichenAppview } from "@lichen-wiki/sync/appview";
 import { conflictsFolder, isNotePath } from "@lichen-wiki/sync/folders";
 import { bareActor } from "@lichen-wiki/sync/identity";
 import { unusedImages } from "@lichen-wiki/sync/images";
@@ -52,7 +52,7 @@ import {
 	parsePluginData,
 } from "../core/plugin-data.ts";
 import { RenameLog } from "../core/renames.ts";
-import { describeSync } from "../core/report.ts";
+import { describeProgress, describeSync } from "../core/report.ts";
 import {
 	findWiki,
 	followFolderRename,
@@ -410,9 +410,17 @@ export class LichenSyncPlugin extends Plugin {
 		if (!wiki) return;
 		const label = wikiLabel(wiki);
 		const before = this.data.sync[uri] ?? {};
+		const progress = new Notice(`Lichen Sync: syncing ${label}…`, 0);
 		try {
+			const isFirst = Object.keys(before).length === 0;
+			const total = isFirst
+				? (await getWiki(this.appview, uri))?.noteCount
+				: undefined;
 			const pulled = await this.followingRenames(uri, (vault, folder, known) =>
-				pullWiki(this.appview, vault, uri, folder, known),
+				pullWiki(this.appview, vault, uri, folder, known, {
+					onRead: (read) =>
+						progress.setMessage(describeProgress(label, read, total)),
+				}),
 			);
 			if (!pulled) return;
 			await this.saveSync(uri, pulled.state, new Date().toISOString());
@@ -446,6 +454,8 @@ export class LichenSyncPlugin extends Plugin {
 			new Notice(describeSync(label, pulled.report, pushed));
 		} catch (err) {
 			new Notice(`Lichen Sync: syncing ${label} failed. ${reasonOf(err)}`);
+		} finally {
+			progress.hide();
 		}
 	}
 
