@@ -5,7 +5,7 @@ import {
 	isDid,
 	type ResourceUri,
 } from "@atcute/lexicons/syntax";
-import { SYNC_PLUGIN_PROTOCOL_ACTION } from "@lichen-wiki/client/sync-plugin-oauth";
+import { SYNC_PLUGIN_PROTOCOL_ACTION } from "@lichen-wiki/client/sync-oauth";
 import { canWrite, lichenAppview } from "@lichen-wiki/sync/appview";
 import { conflictsFolder, isNotePath } from "@lichen-wiki/sync/folders";
 import { bareActor } from "@lichen-wiki/sync/identity";

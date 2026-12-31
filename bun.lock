@@ -6,9 +6,9 @@
       "name": "lichen-sync",
       "dependencies": {
         "@atcute/client": "^6.0.0",
-        "@atcute/lexicons": "^3.0.0",
-        "@lichen-wiki/client": "^0.8.0",
-        "@lichen-wiki/sync": "workspace:*",
+        "@atcute/lexicons": "^3.0.1",
+        "@lichen-wiki/client": "^0.9.0",
+        "@lichen-wiki/sync": "^0.2.0",
       },
       "devDependencies": {
         "@biomejs/biome": "^2.6.11",
@@ -18,41 +18,6 @@
         "knip": "^6.53.0",
         "obsidian": "^1.16.0",
         "typescript": "^6.0.3",
-      },
-    },
-    "packages/cli": {
-      "name": "lichen-wiki",
-      "version": "0.2.0",
-      "bin": {
-        "lichen": "dist/lichen.js",
-      },
-      "devDependencies": {
-        "@atcute/atproto": "^5.0.0",
-        "@atcute/client": "^6.0.0",
-        "@atcute/lexicons": "^3.0.0",
-        "@atcute/oauth-node-client": "^3.0.0",
-        "@lichen-wiki/client": "^0.8.0",
-        "@lichen-wiki/sync": "workspace:*",
-        "@types/node": "^22",
-      },
-    },
-    "packages/sync": {
-      "name": "@lichen-wiki/sync",
-      "version": "0.0.0",
-      "dependencies": {
-        "@atcute/cid": "^2.5.0",
-        "@atcute/client": "^6.0.0",
-        "@atcute/identity": "^3.0.0",
-        "@atcute/identity-resolver": "^3.0.0",
-        "@atcute/lexicons": "^3.0.0",
-        "@atcute/oauth-node-client": "^3.0.0",
-        "@atcute/tid": "^1.1.4",
-        "@lichen-wiki/client": "^0.8.0",
-        "diff-match-patch": "^1.0.5",
-      },
-      "devDependencies": {
-        "@atcute/atproto": "^5.0.0",
-        "@types/diff-match-patch": "^1.0.36",
       },
     },
   },
@@ -65,31 +30,31 @@
 
     "@atcute/identity": ["@atcute/identity@3.0.0", "", { "dependencies": { "@atcute/lexicons": "^3.0.0", "valibot": "^1.5.0" } }, "sha512-WXWtjQxfPh3q3SMqKAvAPw5+fQjSjOB0VmuebPB+WC17YZ0oym1H+gFjpT2RS4xgEnPkKQwkylRdwxNaJuVEeQ=="],
 
-    "@atcute/identity-resolver": ["@atcute/identity-resolver@3.0.0", "", { "dependencies": { "@atcute/lexicons": "^3.0.0", "@atcute/util-fetch": "^2.1.0", "valibot": "^1.5.0" }, "peerDependencies": { "@atcute/identity": "^3.0.0" } }, "sha512-VwgR9jM4zdyHw6vM40AuK6ibEZ/DYrSo3JdO3/APzT3YAIkKsIs7ObUimv11sOcwYsq91gbWA2tgCdXqy9NXjg=="],
+    "@atcute/identity-resolver": ["@atcute/identity-resolver@3.0.2", "", { "dependencies": { "@atcute/lexicons": "^3.0.2", "@atcute/util-fetch": "^2.2.0", "valibot": "^1.6.0" }, "peerDependencies": { "@atcute/identity": "^3.0.0" } }, "sha512-kaNeMYyMfO50v/NquUchljs2Vb//YQruPwPeF9d0l8V/v3zyLQBiXiTlkFCoUADwZsfruaWteWYveqjWHLnGMQ=="],
 
     "@atcute/lexicon-community": ["@atcute/lexicon-community@3.0.0", "", { "dependencies": { "@atcute/atproto": "^5.0.0", "@atcute/lexicons": "^3.0.0" } }, "sha512-pF/XKhM7L3ddR/G5pQTPZHLuaLzS1cqZsm/oGHgIHCwHNVKW0fALHEGUJG5Plt+kFCu3XwLBDTeCmU1SjPmdmQ=="],
 
-    "@atcute/lexicons": ["@atcute/lexicons@3.0.0", "", { "dependencies": { "@atcute/uint8array": "^1.2.1", "@atcute/util-text": "^1.3.4", "@oomfware/eval": "^0.1.0", "@standard-schema/spec": "^1.1.0", "esm-env": "^1.2.2" } }, "sha512-WhxLz99CiUcVJ+g8ZuJdn1V9Ji7pJE2PKMnP/bUbAjw9huwLcG8B44FRNj+dlY0LhN7J0H0fusUIYq7pX+iX1g=="],
+    "@atcute/lexicons": ["@atcute/lexicons@3.0.2", "", { "dependencies": { "@atcute/uint8array": "^1.2.2", "@atcute/util-text": "^1.3.5", "@oomfware/eval": "^0.1.0", "@standard-schema/spec": "^1.1.0", "esm-env": "^1.2.2" } }, "sha512-1XVdGQOko3XlfbV51NhV54z08E3F2nY2HCdVFFWMrnRoa0P9jUvplV4RGciqdAVXbrrIYQIDdk+atoDjyDxWYg=="],
 
     "@atcute/multibase": ["@atcute/multibase@1.2.5", "", { "dependencies": { "@atcute/uint8array": "^1.1.5" } }, "sha512-cReTONgYpQo/VHD3ZmzPNoyBKJgSk1J4h//cvvdVVJBMar+SjlQ/sUXeTjQfuyfmDKv+TLKhmutLcvbMcQ9Rvw=="],
 
-    "@atcute/oauth-crypto": ["@atcute/oauth-crypto@1.0.1", "", { "dependencies": { "@atcute/multibase": "^1.2.4", "@atcute/uint8array": "^1.1.3", "nanoid": "^5.1.16", "valibot": "^1.4.1" } }, "sha512-ghC8ceFx0r6pi5X3dNoET1K6PNg8afeAOZLD4PKLhrpVYdRtRrgY4uqAe3ojtSIjoS6GXmVm063CoJ2xtg/MoQ=="],
+    "@atcute/oauth-crypto": ["@atcute/oauth-crypto@1.1.0", "", { "dependencies": { "@atcute/multibase": "^1.2.5", "@atcute/uint8array": "^1.2.2", "@atcute/util-fetch": "^2.1.1", "nanoid": "^6.0.2", "valibot": "^1.6.0" } }, "sha512-UbD4aLKxpuNq8mf63Z8T65F3PWc4wnlukl7CZEdsQpQ0Iy58wT/FvU9FiaeJNrSNU2SbNBI8oomuZewyi97pfw=="],
 
-    "@atcute/oauth-keyset": ["@atcute/oauth-keyset@0.1.3", "", { "dependencies": { "@atcute/oauth-crypto": "^1.0.1" } }, "sha512-VSNUb2TLUTyntgzfn58kwNL4kp4TD+M868tyyrFWlCaDVy0pDnVFfUXa1z1W+DBWLL9ICy2qTdPitRokAZKivw=="],
+    "@atcute/oauth-keyset": ["@atcute/oauth-keyset@0.2.0", "", { "dependencies": { "@atcute/oauth-crypto": "^1.1.0" } }, "sha512-cTGvwNgcujERCWi+Wdstjj7zVC4RL6Y0n7Yubf7mJ3yWyMjx6gMNO34Wsfbj+0HsyzzVl00+7ZQVVdqIgnfq2w=="],
 
-    "@atcute/oauth-node-client": ["@atcute/oauth-node-client@3.0.0", "", { "dependencies": { "@atcute/client": "^6.0.0", "@atcute/identity": "^3.0.0", "@atcute/identity-resolver": "^3.0.0", "@atcute/lexicons": "^3.0.0", "@atcute/oauth-crypto": "^1.0.1", "@atcute/oauth-keyset": "^0.1.3", "@atcute/oauth-types": "^1.1.0", "@atcute/util-fetch": "^2.1.0", "nanoid": "^6.0.2", "valibot": "^1.5.0" } }, "sha512-OKpAQ7Nkfo2Iu+7ZQmAyijzXRPxB4r5dxs7tsKB5XWjDttXZXwZBlg1AAcZ0v1iZXvT68aP5tZTdqlnfAnbnZA=="],
+    "@atcute/oauth-node-client": ["@atcute/oauth-node-client@3.2.1", "", { "dependencies": { "@atcute/client": "^6.0.0", "@atcute/identity": "^3.0.2", "@atcute/identity-resolver": "^3.0.2", "@atcute/lexicons": "^3.0.2", "@atcute/oauth-crypto": "^1.1.0", "@atcute/oauth-keyset": "^0.2.0", "@atcute/oauth-types": "^1.2.1", "@atcute/util-fetch": "^2.2.0", "nanoid": "^6.0.2", "valibot": "^1.6.0" } }, "sha512-BHO0RVLrA0kNizOQQRuH6MTimwQVGFAO9MTGmlbA6HwrNEx0URsDrRkeUy7kIstzqTXR407Qr3xK5wJosGpy8w=="],
 
-    "@atcute/oauth-types": ["@atcute/oauth-types@1.1.0", "", { "dependencies": { "@atcute/identity": "^3.0.0", "@atcute/lexicons": "^3.0.0", "@atcute/oauth-keyset": "^0.1.3", "valibot": "^1.5.0" } }, "sha512-MTBbeWvuIiV0wPPR6XgNaPSXCCQiptCA1iIsnYL8EaTPLZpMrphbclvL0m7WmTwRI+tGMai/x5v2Y7WW2q5WtA=="],
+    "@atcute/oauth-types": ["@atcute/oauth-types@1.2.1", "", { "dependencies": { "@atcute/identity": "^3.0.2", "@atcute/lexicons": "^3.0.2", "@atcute/oauth-keyset": "^0.2.0", "valibot": "^1.6.0" } }, "sha512-JAEGl/nvtDWiHTbR1kgSrRjFBWmUVISCHJZ9vzjQxe7SB3EAhphW8EM+vNKWpJWWpQt2t69aLpAaJuzQe4mdEQ=="],
 
     "@atcute/tid": ["@atcute/tid@1.1.4", "", { "dependencies": { "@atcute/time-ms": "^1.3.3" } }, "sha512-RVjGAxu+WgcQjs7AkicZKOqLOncnuXh7a0xUHTfXTYZjXSszB7jBLgrcLWjpU0mBTko9dT+GajsXAcBGYmzYKQ=="],
 
     "@atcute/time-ms": ["@atcute/time-ms@1.3.3", "", {}, "sha512-FeK2Xsv4ymP+PoTWtmMFuJmpxDBQsj+jNMnd/YpIm3etcIPj1YFb7DeTAG1c/Xvp8AM38MLdqUCc35/mANnBtw=="],
 
-    "@atcute/uint8array": ["@atcute/uint8array@1.2.1", "", {}, "sha512-qsDY5lKIutT5FJeVOD3Au0OxqRJjEd5UKm4z7zM0kMQFX4vMKfBIEmBMDAEUpwZXlpxkvGhVZ1PEu67BG9o8cw=="],
+    "@atcute/uint8array": ["@atcute/uint8array@1.2.2", "", {}, "sha512-7cHc1hdcTdaPjdgB5B2R3pNPjIBx3PFG/jMnba7ZT1LuWnpVrJ3J3dEHXi2teHQKe6KQp3fqd5ACV040Vhnwrg=="],
 
-    "@atcute/util-fetch": ["@atcute/util-fetch@2.1.0", "", { "dependencies": { "valibot": "^1.5.0" } }, "sha512-zn1+4iHoIo7E5XLSCBkPYUd0IwE/tgdLdbqqLrxZrC3e9lB8vpA+v3TryivD+cB6mO4kSJXjCQoaAs0/cbwtyA=="],
+    "@atcute/util-fetch": ["@atcute/util-fetch@2.2.0", "", { "dependencies": { "valibot": "^1.6.0" } }, "sha512-V7+AJUg+P23IkAEBlE2IMpeH76K0SYarhtbYxLXYTxpDtP7L4ss0mPoJqbAcYvh7VIitV6lOyCYWLuhJxtP+Pw=="],
 
-    "@atcute/util-text": ["@atcute/util-text@1.3.4", "", { "dependencies": { "unicode-segmenter": "^0.17.0" } }, "sha512-u2UAM7iSM09sQaSG9jtxWFSPgB8boVj50/BoyMvYnhVgGBu+nXIuAcdDUQCsZA44YZgTPPhN/b86JX+jH7SPzQ=="],
+    "@atcute/util-text": ["@atcute/util-text@1.3.5", "", { "dependencies": { "unicode-segmenter": "^0.17.3" } }, "sha512-FomXB8I4MqWCOiQTzn3ITuuhwl+ZhZZOm14VJAevSAvnkswwlo0w1jHCrDCQpMRlEvuJ4y/LBikLxj8mdalABg=="],
 
     "@biomejs/biome": ["@biomejs/biome@2.6.11", "", { "optionalDependencies": { "@biomejs/cli-android-arm64": "2.6.11", "@biomejs/cli-android-x64": "2.6.11", "@biomejs/cli-darwin-arm64": "2.6.11", "@biomejs/cli-darwin-x64": "2.6.11", "@biomejs/cli-linux-arm64": "2.6.11", "@biomejs/cli-linux-arm64-musl": "2.6.11", "@biomejs/cli-linux-x64": "2.6.11", "@biomejs/cli-linux-x64-musl": "2.6.11", "@biomejs/cli-win32-arm64": "2.6.11", "@biomejs/cli-win32-x64": "2.6.11" }, "bin": { "biome": "bin/biome" } }, "sha512-wq+B0OXvf8+cCQZmkkxA86PGQnzoDnfi5H3fKGMxVSR01eM9ujMHddkTbxGjt1uiUey/H7R6+7NJo7Z6HMY3uA=="],
 
@@ -163,9 +128,9 @@
 
     "@keyv/serialize": ["@keyv/serialize@1.1.1", "", {}, "sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA=="],
 
-    "@lichen-wiki/client": ["@lichen-wiki/client@0.8.0", "", { "dependencies": { "@atcute/client": "^6.0.0", "@atcute/lexicon-community": "^3.0.0", "@atcute/lexicons": "^3.0.0", "@atcute/tid": "^1.1.4", "@sindresorhus/slugify": "^4.0.1", "diff-match-patch": "^1.0.5" } }, "sha512-gm52pyD+EWthUv6uOnTaEiR5eeZw9YgD8mBaCqvQn7VMKG2Sch6EVSwVvjhow9IDQe4tzhZgPq0LMAXL9T1nJQ=="],
+    "@lichen-wiki/client": ["@lichen-wiki/client@0.9.0", "", { "dependencies": { "@atcute/client": "^6.0.0", "@atcute/lexicon-community": "^3.0.0", "@atcute/lexicons": "^3.0.1", "@atcute/tid": "^1.1.4", "@sindresorhus/slugify": "^4.0.1", "diff-match-patch": "^1.0.5" } }, "sha512-YZElhGTbHWPp+vzIsxCKr+iq+FBKIgfr5TPE8ggA1UETtNOS/jV2VBLhUCNtS+uDsUXWXKnv8BvEZhNmazLzbw=="],
 
-    "@lichen-wiki/sync": ["@lichen-wiki/sync@workspace:packages/sync"],
+    "@lichen-wiki/sync": ["@lichen-wiki/sync@0.2.0", "", { "dependencies": { "@atcute/cid": "^2.5.0", "@atcute/client": "^6.0.0", "@atcute/identity": "^3.0.1", "@atcute/identity-resolver": "^3.0.1", "@atcute/lexicons": "^3.0.1", "@atcute/oauth-node-client": "^3.2.0", "@atcute/tid": "^1.1.4", "@lichen-wiki/client": "^0.9.0", "diff-match-patch": "^1.0.5" } }, "sha512-CJvFYKIIaFg+ziOcKw+jrVBi9DuYINuhnm9AsrwWdxSOgh9A/E7/wJ2UgUMSiePX+SSLzZ5DoFdtCnCYMAKTgw=="],
 
     "@marijn/find-cluster-break": ["@marijn/find-cluster-break@1.0.4", "", {}, "sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ=="],
 
@@ -266,8 +231,6 @@
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 
     "@types/codemirror": ["@types/codemirror@5.60.8", "", { "dependencies": { "@types/tern": "*" } }, "sha512-VjFgDF/eB+Aklcy15TtOTLQeMjTo07k7KAjql8OK5Dirr7a6sJY4T1uVBDuTVG9VEmn1uUsohOpYnVfgC6/jyw=="],
-
-    "@types/diff-match-patch": ["@types/diff-match-patch@1.0.36", "", {}, "sha512-xFdR6tkm0MWvBfO8xXCSsinYxHcqkQUlcHeSpMC2ukzOb6lwQAfDmW+Qt0AvlGd8HpsS28qKsB+oPeJn9I39jg=="],
 
     "@types/esrecurse": ["@types/esrecurse@4.3.1", "", {}, "sha512-xJBAbDifo5hpffDBuHl0Y8ywswbiAp/Wi7Y/GtAgSlZyIABppyurxVueOPE8LUQOxdlgi6Zqce7uoEpqNTeiUw=="],
 
@@ -577,8 +540,6 @@
 
     "levn": ["levn@0.4.1", "", { "dependencies": { "prelude-ls": "^1.2.1", "type-check": "~0.4.0" } }, "sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ=="],
 
-    "lichen-wiki": ["lichen-wiki@workspace:packages/cli"],
-
     "locate-path": ["locate-path@6.0.0", "", { "dependencies": { "p-locate": "^5.0.0" } }, "sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw=="],
 
     "loose-envify": ["loose-envify@1.4.0", "", { "dependencies": { "js-tokens": "^3.0.0 || ^4.0.0" }, "bin": { "loose-envify": "cli.js" } }, "sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q=="],
@@ -775,11 +736,19 @@
 
     "zod": ["zod@4.6.7", "", {}, "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="],
 
-    "@atcute/oauth-crypto/nanoid": ["nanoid@5.1.16", "", { "bin": { "nanoid": "bin/nanoid.js" } }, "sha512-kVrnsrJqMR8+oLJnGEmSWw9BivK5mt7H3FZatVRjrc5wGqFYuBxX1yG7+A7Gi5AefkX6t/oCkizcQgpu0cY1dQ=="],
+    "@atcute/cid/@atcute/uint8array": ["@atcute/uint8array@1.2.1", "", {}, "sha512-qsDY5lKIutT5FJeVOD3Au0OxqRJjEd5UKm4z7zM0kMQFX4vMKfBIEmBMDAEUpwZXlpxkvGhVZ1PEu67BG9o8cw=="],
+
+    "@atcute/multibase/@atcute/uint8array": ["@atcute/uint8array@1.2.1", "", {}, "sha512-qsDY5lKIutT5FJeVOD3Au0OxqRJjEd5UKm4z7zM0kMQFX4vMKfBIEmBMDAEUpwZXlpxkvGhVZ1PEu67BG9o8cw=="],
+
+    "@atcute/oauth-node-client/@atcute/identity": ["@atcute/identity@3.0.2", "", { "dependencies": { "@atcute/lexicons": "^3.0.2", "valibot": "^1.6.0" } }, "sha512-5b+ZSiZd8FK9bbZPGFeYU9Zn2x+9lEZvhrI5M3A5FIZnhtDjyIp/fa8az5M1A1aQC4hk4usmdbQ//EiWiqQ+gg=="],
+
+    "@atcute/oauth-types/@atcute/identity": ["@atcute/identity@3.0.2", "", { "dependencies": { "@atcute/lexicons": "^3.0.2", "valibot": "^1.6.0" } }, "sha512-5b+ZSiZd8FK9bbZPGFeYU9Zn2x+9lEZvhrI5M3A5FIZnhtDjyIp/fa8az5M1A1aQC4hk4usmdbQ//EiWiqQ+gg=="],
 
     "@eslint-community/eslint-plugin-eslint-comments/ignore": ["ignore@7.0.17", "", {}, "sha512-0c3zcBRlWmcKhcIQWckzkYncJRv5HHB8O32wO/FcWL8DDXWDJgiEF6SX9ThbTv5h/eZ+xJK+VvDjjQ+cQJhp3Q=="],
 
     "@eslint-community/eslint-utils/eslint-visitor-keys": ["eslint-visitor-keys@3.4.3", "", {}, "sha512-wpc+LXeiyiisxPlEkUzU6svyS1frIO3Mgxj1fdy7Pm8Ygzguax2N3Fa/D/ag1WqbOprdI+uY6wMUl8/a2G+iag=="],
+
+    "@lichen-wiki/sync/@atcute/identity": ["@atcute/identity@3.0.2", "", { "dependencies": { "@atcute/lexicons": "^3.0.2", "valibot": "^1.6.0" } }, "sha512-5b+ZSiZd8FK9bbZPGFeYU9Zn2x+9lEZvhrI5M3A5FIZnhtDjyIp/fa8az5M1A1aQC4hk4usmdbQ//EiWiqQ+gg=="],
 
     "@sindresorhus/slugify/escape-string-regexp": ["escape-string-regexp@5.0.0", "", {}, "sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw=="],
 
