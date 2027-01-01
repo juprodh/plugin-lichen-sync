@@ -7,7 +7,7 @@ Edit your [Lichen](https://lichen.wiki) wikis from Obsidian. Each wiki is a fold
 Install it from Obsidian's community plugins: <https://community.obsidian.md/plugins/lichen-sync>.
 
 1. Click the Lichen icon in the ribbon, choose **Add a wiki…**, then search for a wiki or paste its lichen.wiki link. Logged in, you can choose **New wiki** there to create one.
-2. Pick a folder for it, or your whole vault. Its notes come in right away, or over a few minutes for a wiki of several hundred.
+2. Pick a folder for it, or your whole vault. Its notes come in right away.
 3. Click the Lichen icon again to sync, or run **Lichen Sync: Sync all wikis**.
 
 Public wikis sync without an account. To sync your edits, or the private wikis you belong to, log in with the handle of your atmosphere account, such as Bluesky: your browser opens your account's login page, then lichen.wiki hands you back to Obsidian. The session stays on that device, in Obsidian's secret storage.

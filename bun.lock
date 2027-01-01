@@ -7,8 +7,8 @@
       "dependencies": {
         "@atcute/client": "^6.0.0",
         "@atcute/lexicons": "^3.0.1",
-        "@lichen-wiki/client": "^0.9.0",
-        "@lichen-wiki/sync": "^0.2.0",
+        "@lichen-wiki/client": "^0.10.0",
+        "@lichen-wiki/sync": "^0.3.0",
       },
       "devDependencies": {
         "@biomejs/biome": "^2.6.11",
@@ -128,9 +128,9 @@
 
     "@keyv/serialize": ["@keyv/serialize@1.1.1", "", {}, "sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA=="],
 
-    "@lichen-wiki/client": ["@lichen-wiki/client@0.9.0", "", { "dependencies": { "@atcute/client": "^6.0.0", "@atcute/lexicon-community": "^3.0.0", "@atcute/lexicons": "^3.0.1", "@atcute/tid": "^1.1.4", "@sindresorhus/slugify": "^4.0.1", "diff-match-patch": "^1.0.5" } }, "sha512-YZElhGTbHWPp+vzIsxCKr+iq+FBKIgfr5TPE8ggA1UETtNOS/jV2VBLhUCNtS+uDsUXWXKnv8BvEZhNmazLzbw=="],
+    "@lichen-wiki/client": ["@lichen-wiki/client@0.10.0", "", { "dependencies": { "@atcute/client": "^6.0.0", "@atcute/lexicon-community": "^3.0.0", "@atcute/lexicons": "^3.0.1", "@atcute/tid": "^1.1.4", "@sindresorhus/slugify": "^4.0.1", "diff-match-patch": "^1.0.5" } }, "sha512-VtFXiSYxYVtdPiXtAOEmNHVtnXTjC2oO06ynwMp5A0II2fbE8LIOfGx4r5OCe3XHmt+xqQIcp2RIE1NOezoXwQ=="],
 
-    "@lichen-wiki/sync": ["@lichen-wiki/sync@0.2.0", "", { "dependencies": { "@atcute/cid": "^2.5.0", "@atcute/client": "^6.0.0", "@atcute/identity": "^3.0.1", "@atcute/identity-resolver": "^3.0.1", "@atcute/lexicons": "^3.0.1", "@atcute/oauth-node-client": "^3.2.0", "@atcute/tid": "^1.1.4", "@lichen-wiki/client": "^0.9.0", "diff-match-patch": "^1.0.5" } }, "sha512-CJvFYKIIaFg+ziOcKw+jrVBi9DuYINuhnm9AsrwWdxSOgh9A/E7/wJ2UgUMSiePX+SSLzZ5DoFdtCnCYMAKTgw=="],
+    "@lichen-wiki/sync": ["@lichen-wiki/sync@0.3.0", "", { "dependencies": { "@atcute/cid": "^2.5.0", "@atcute/client": "^6.0.0", "@atcute/identity": "^3.0.1", "@atcute/identity-resolver": "^3.0.1", "@atcute/lexicons": "^3.0.1", "@atcute/oauth-node-client": "^3.2.0", "@atcute/tid": "^1.1.4", "@lichen-wiki/client": "^0.10.0", "diff-match-patch": "^1.0.5" } }, "sha512-Rt7cbWeU6ibJxTwYL8zmGN7sHldHSdG2lt93A0eJw6gUVAGWt7cfyvbuuUWRGLHf0mGoDGR/1sbqBTf2qxNdgg=="],
 
     "@marijn/find-cluster-break": ["@marijn/find-cluster-break@1.0.4", "", {}, "sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ=="],
 
